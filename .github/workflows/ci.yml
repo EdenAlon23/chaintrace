@@ -97,7 +97,7 @@ jobs:
       # Pinned to a full commit SHA, not a tag: in March 2026 the trivy-action tags were
       # force-pushed to malicious commits (CVE-2026-33634). Tags are mutable; SHAs are not.
       - name: Trivy scan
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           version: v0.69.3
           image-ref: chaintrace-${{ matrix.name }}:ci
