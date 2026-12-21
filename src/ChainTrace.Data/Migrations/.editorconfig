@@ -1,0 +1,4 @@
+# EF Core generates these files; analyzers are for hand-written code.
+[*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

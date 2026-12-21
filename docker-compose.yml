@@ -31,6 +31,7 @@ services:
       dockerfile: src/ChainTrace.Api/Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      Database__MigrateOnStartup: "true"
       ConnectionStrings__Postgres: Host=postgres;Database=chaintrace;Username=chaintrace;Password=${POSTGRES_PASSWORD}
       Analytics__BaseUrl: http://analytics:8000
       Analytics__InternalToken: ${ANALYTICS_INTERNAL_TOKEN}
