@@ -98,3 +98,17 @@ The C# domain validates addresses, hashes and amounts, and PostgreSQL enforces t
 - **Why surrogate bigint keys plus a unique natural key?** Joins on 8-byte integers are smaller and faster than on 42-character strings; the unique (chain, address) index still blocks duplicates.
 - **Why store the raw response as bytea, not jsonb?** jsonb reorders keys and drops whitespace, so the stored bytes would no longer match the hash of what was received.
 - **Why refresh-token rotation with families?** A stolen refresh token used after the real one is detected as reuse, and the whole family is revoked.
+
+---
+
+## 12. Authentication (day 3)
+
+- **Why Argon2id?** It is memory-hard: each guess costs 64 MiB of RAM, so GPU farms lose most of their advantage. OWASP's first choice for password storage. The PHC string stores the parameters, so they can be raised later and old hashes rehashed on the next login.
+- **Why short access tokens plus refresh tokens?** A JWT cannot be revoked before it expires, so it lives 10 minutes. The refresh token is revocable because the server stores its hash.
+- **Why rotation with families?** Each refresh issues a new token and retires the old one. If a retired token comes back, someone copied it: the whole family is revoked and both the thief and the user must sign in again.
+- **Why the access token in memory and the refresh token in an HttpOnly cookie?** XSS cannot read an HttpOnly cookie, and an in-memory token disappears with the tab. SameSite=Strict plus a custom header blocks CSRF on the cookie endpoints.
+- **Why identical login errors and a dummy hash for unknown users?** Different messages or response times let an attacker enumerate which emails have accounts.
+- **Why a fallback authorization policy?** Secure by default: a new endpoint someone forgets to annotate is closed, not open. A test lists every anonymous endpoint, so opening one is a visible, reviewed change.
+- **Why trust X-Forwarded-For only from known networks?** The rate limiter keys on client IP; if anyone could set the header, an attacker would rotate fake IPs to escape the limit.
+
+**Say it.** "A JWT is a signed claim, not a session. I keep it short-lived and put revocation in the refresh layer, where the server keeps state."

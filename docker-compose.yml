@@ -35,6 +35,12 @@ services:
       ConnectionStrings__Postgres: Host=postgres;Database=chaintrace;Username=chaintrace;Password=${POSTGRES_PASSWORD}
       Analytics__BaseUrl: http://analytics:8000
       Analytics__InternalToken: ${ANALYTICS_INTERNAL_TOKEN}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+      Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # Only nginx on the Compose network may set X-Forwarded-For (rate limiting is per client IP).
+      ReverseProxy__TrustedNetworks__0: 172.16.0.0/12
+      # The SPA is served same-origin through nginx, so no cross-origin callers are allowed.
     depends_on:
       postgres:
         condition: service_healthy
