@@ -3,6 +3,14 @@ updates:
   - package-ecosystem: nuget
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # Microsoft.* and EF Core majors follow the .NET major; they move with the planned LTS upgrade.
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "EFCore.*"
+        update-types: ["version-update:semver-major"]
     groups:
       dotnet: { patterns: ["*"] }
   - package-ecosystem: pip
@@ -19,3 +27,9 @@ updates:
   - package-ecosystem: docker
     directories: ["/analytics", "/web", "/src/ChainTrace.Api"]
     schedule: { interval: weekly }
+    ignore:
+      # Stay on .NET LTS releases: odd-numbered majors (11, 13) are STS with shorter support.
+      - dependency-name: "dotnet/sdk"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/aspnet"
+        update-types: ["version-update:semver-major"]
