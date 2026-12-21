@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ChainTrace.Api/ChainTrace.Api.csproj" />
+    <Project Path="src/ChainTrace.Core/ChainTrace.Core.csproj" />
+    <Project Path="src/ChainTrace.Data/ChainTrace.Data.csproj" />
+    <Project Path="src/ChainTrace.Services/ChainTrace.Services.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ChainTrace.IntegrationTests/ChainTrace.IntegrationTests.csproj" />
+    <Project Path="tests/ChainTrace.UnitTests/ChainTrace.UnitTests.csproj" />
+  </Folder>
+</Solution>

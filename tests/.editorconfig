@@ -1,0 +1,6 @@
+# Test-specific analyzer relaxations.
+[*.cs]
+# Underscored test names read as sentences: Ready_returns_200_when_postgres_is_reachable.
+dotnet_diagnostic.CA1707.severity = none
+# xUnit test classes are public by design and need no ConfigureAwait.
+dotnet_diagnostic.CA2007.severity = none
