@@ -15,9 +15,13 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException(
                 $"Connection string '{ConnectionStringName}' is missing. Set ConnectionStrings__{ConnectionStringName}.");
 
-        services.AddDbContext<ChainTraceDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure()));
-
+        services.AddDbContext<ChainTraceDbContext>(options => ConfigureDbContext(options, connectionString));
         return services;
     }
+
+    /// <summary>Shared by runtime DI and the design-time factory so migrations see exactly the runtime model.</summary>
+    internal static void ConfigureDbContext(DbContextOptionsBuilder options, string connectionString) =>
+        options
+            .UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure())
+            .UseSnakeCaseNamingConvention();
 }

@@ -1,13 +1,24 @@
+using ChainTrace.Core.ChainData;
+using ChainTrace.Core.Chains;
+using ChainTrace.Core.Evidence;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChainTrace.Data;
 
 /// <summary>
-/// Single EF Core context and the only owner of the database schema.
-/// Entity configurations are added per feature (day 2 onwards) via ApplyConfigurationsFromAssembly.
+/// Single EF Core context and the only owner of the database schema (code-first migrations).
+/// Table and column names are snake_case, the PostgreSQL convention, so raw SQL stays readable.
 /// </summary>
 public sealed class ChainTraceDbContext(DbContextOptions<ChainTraceDbContext> options) : DbContext(options)
 {
+    public DbSet<Chain> Chains => Set<Chain>();
+    public DbSet<Address> Addresses => Set<Address>();
+    public DbSet<Asset> Assets => Set<Asset>();
+    public DbSet<ChainTransaction> Transactions => Set<ChainTransaction>();
+    public DbSet<Transfer> Transfers => Set<Transfer>();
+    public DbSet<FetchSnapshot> FetchSnapshots => Set<FetchSnapshot>();
+    public DbSet<TransferSource> TransferSources => Set<TransferSource>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

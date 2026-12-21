@@ -22,6 +22,12 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+// Local Compose and tests migrate on startup; production runs migrations as a separate deployment step.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await DatabaseMigrator.MigrateAsync(app.Services);
+}
+
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();

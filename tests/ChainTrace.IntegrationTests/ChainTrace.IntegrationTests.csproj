@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ChainTrace.Api\ChainTrace.Api.csproj" />
+    <ProjectReference Include="..\..\src\ChainTrace.Data\ChainTrace.Data.csproj" />
+    <ProjectReference Include="..\..\src\ChainTrace.Core\ChainTrace.Core.csproj" />
   </ItemGroup>
 
 </Project>

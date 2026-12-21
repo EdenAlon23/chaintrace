@@ -2,7 +2,7 @@
 
 Crypto AML investigation platform. Takes a wallet address or transaction hash, traces fund flows across hops, and exports a court-style case file with chain of custody. Uses public blockchain data only.
 
-Status: phase 1 (Ethereum MVP), day 1 scaffold.
+Status: phase 1 (Ethereum MVP), day 2: chain-data schema.
 
 ## Architecture
 
@@ -45,6 +45,24 @@ pip install -e ".[dev]" && pytest
 
 # Web
 cd web && npm ci && npm test && npm run dev
+```
+
+## Database
+
+EF Core code-first, PostgreSQL. The schema lives in `src/ChainTrace.Data/Configurations`, migrations in `src/ChainTrace.Data/Migrations`.
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/ChainTrace.Data --startup-project src/ChainTrace.Data
+dotnet ef migrations script --idempotent --project src/ChainTrace.Data --startup-project src/ChainTrace.Data
+```
+
+Compose applies migrations on API startup (`Database__MigrateOnStartup=true`). Production will run them as a separate step.
+
+Integration tests start a Postgres container. Without Docker, point them at any Postgres server and they create and drop their own database:
+
+```bash
+CHAINTRACE_TEST_POSTGRES="Host=localhost;Username=postgres;Password=..." dotnet test tests/ChainTrace.IntegrationTests
 ```
 
 ## Security in CI

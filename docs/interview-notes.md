@@ -82,9 +82,19 @@ FIFO (first in, first out), LIFO, haircut (proportional share of every outgoing 
 
 ---
 
+## 11. Integrity rules live in the database too
+
+The C# domain validates addresses, hashes and amounts, and PostgreSQL enforces the same rules with CHECK and UNIQUE constraints (address format, uint256 range, 32-byte digests, one edge per transaction position). Evidence must stay valid even if someone bypasses the application with raw SQL, a migration bug or a future service. Integration tests prove each constraint by attacking it with raw SQL.
+
+**Say it.** "Validation in code is for good errors; constraints in the database are for guarantees."
+
+---
+
 ## Architecture answers
 
 - **Why Postgres, not Neo4j, for the graph?** A capped 2-hop trace is thousands of edges; indexed edge tables plus recursive CTEs answer in milliseconds, with one database to secure and back up, and evidence committing atomically with the graph. Neo4j becomes worth it for deep path algorithms over millions of edges.
 - **Why amounts as `numeric(78,0)` and strings in JSON?** uint256 has up to 78 decimal digits; `double`, C# `decimal` and JavaScript `number` lose precision.
 - **Why `202 Accepted` for traces?** A trace takes tens of seconds under the 3 calls/s limit; long HTTP requests break and show no progress.
+- **Why surrogate bigint keys plus a unique natural key?** Joins on 8-byte integers are smaller and faster than on 42-character strings; the unique (chain, address) index still blocks duplicates.
+- **Why store the raw response as bytea, not jsonb?** jsonb reorders keys and drops whitespace, so the stored bytes would no longer match the hash of what was received.
 - **Why refresh-token rotation with families?** A stolen refresh token used after the real one is detected as reuse, and the whole family is revoked.
