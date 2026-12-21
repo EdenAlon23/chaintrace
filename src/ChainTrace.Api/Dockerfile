@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build context: repository root (needs Directory.Build.props and all src projects).
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY Directory.Build.props ./
 COPY src/ ./src/
