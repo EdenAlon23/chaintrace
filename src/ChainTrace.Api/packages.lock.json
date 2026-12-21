@@ -56,6 +56,11 @@
           "Microsoft.EntityFrameworkCore": "10.0.16"
         }
       },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig=="
+      },
       "Microsoft.OpenApi": {
         "type": "Transitive",
         "resolved": "2.13.0",
@@ -84,13 +89,15 @@
         "dependencies": {
           "ChainTrace.Core": "[1.0.0, )",
           "EFCore.NamingConventions": "[10.0.1, )",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
         }
       },
       "chaintrace.services": {
         "type": "Project",
         "dependencies": {
-          "ChainTrace.Core": "[1.0.0, )"
+          "ChainTrace.Core": "[1.0.0, )",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )"
         }
       }
     }
