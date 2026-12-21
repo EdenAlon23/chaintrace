@@ -10,8 +10,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY --from=build /install /usr/local
 WORKDIR /app
 COPY app ./app
+# No package manager at runtime: removes pip (and the setuptools code it vendors) from the attack surface.
 # Run as an unprivileged user: a compromised process cannot modify the image or bind privileged ports.
-RUN useradd --system --uid 10001 --no-create-home analytics
+RUN python -m pip uninstall -y pip setuptools wheel \
+ && useradd --system --uid 10001 --no-create-home analytics
 USER 10001
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
