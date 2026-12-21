@@ -1,0 +1,23 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ChainTrace.Data;
+
+public static class DependencyInjection
+{
+    public const string ConnectionStringName = "Postgres";
+
+    /// <summary>Registers the Data layer. The API calls this once from its composition root.</summary>
+    public static IServiceCollection AddDataLayer(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString(ConnectionStringName)
+            ?? throw new InvalidOperationException(
+                $"Connection string '{ConnectionStringName}' is missing. Set ConnectionStrings__{ConnectionStringName}.");
+
+        services.AddDbContext<ChainTraceDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure()));
+
+        return services;
+    }
+}

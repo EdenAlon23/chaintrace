@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege by default: jobs only read the repo unless they say otherwise.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dotnet:
+    name: .NET build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore (locked)
+        run: dotnet restore ChainTrace.slnx --locked-mode
+      - name: Build
+        run: dotnet build ChainTrace.slnx -c Release --no-restore
+      - name: Unit tests
+        run: dotnet test tests/ChainTrace.UnitTests -c Release --no-build
+      - name: Integration tests (Testcontainers, real Postgres)
+        run: dotnet test tests/ChainTrace.IntegrationTests -c Release --no-build
+      - name: Vulnerable NuGet packages
+        run: dotnet list ChainTrace.slnx package --vulnerable --include-transitive 2>&1 | tee vuln.txt && ! grep -q -E "Critical|High" vuln.txt
+
+  analytics:
+    name: Analytics lint, types and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: analytics
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy app tests
+      - run: pytest -q
+      - name: Vulnerable Python packages
+        run: pip-audit --skip-editable
+
+  web:
+    name: Web lint, types, tests and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Vulnerable npm packages
+        run: npm audit --audit-level=high
+
+  images:
+    name: Container build and Trivy scan
+    needs: [dotnet, analytics, web]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            context: .
+            dockerfile: src/ChainTrace.Api/Dockerfile
+          - name: analytics
+            context: analytics
+            dockerfile: analytics/Dockerfile
+          - name: web
+            context: web
+            dockerfile: web/Dockerfile
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build image
+        run: docker build -t chaintrace-${{ matrix.name }}:ci -f ${{ matrix.dockerfile }} ${{ matrix.context }}
+      # Pinned to a full commit SHA, not a tag: in March 2026 the trivy-action tags were
+      # force-pushed to malicious commits (CVE-2026-33634). Tags are mutable; SHAs are not.
+      - name: Trivy scan
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          version: v0.69.3
+          image-ref: chaintrace-${{ matrix.name }}:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    # The action lists the PR's commits through the API, so it needs pull-requests: read.
+    # Comments are disabled so the job never needs write access.
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"

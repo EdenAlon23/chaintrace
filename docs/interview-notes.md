@@ -1,0 +1,90 @@
+# ChainTrace interview notes
+
+Running file. Each entry: what it is, why it matters to an investigator, how ChainTrace handles it, and a 2-minute "say it out loud" answer. Legal and case facts get verified against primary sources on the day they come up in the learning track; anything marked (to verify) is not yet checked.
+
+---
+
+## 1. Account model vs UTXO model
+
+**What.** Ethereum keeps a global state: every address has a balance, and a transaction moves value from one account to another. Bitcoin has no balances; it has unspent transaction outputs (UTXOs). A transaction consumes whole UTXOs as inputs and creates new outputs, usually one to the recipient and one "change" output back to the sender.
+
+**Why it matters.** On Ethereum, sender and recipient are explicit, so tracing is a graph walk over transfers. On Bitcoin, one transaction can have many inputs and outputs, so you must infer which output is payment and which is change (change heuristics), and which inputs belong to the same person (common-input-ownership heuristic).
+
+**In ChainTrace.** `chains.ledger_model` = `account` or `utxo`, so Services pick the right tracing strategy. Phase 1 is account-model only.
+
+**Say it.** "Ethereum is a bank-ledger model with balances; Bitcoin is a cash model where you spend whole notes and get change. That is why Bitcoin tracing needs heuristics to tell payment from change, and Ethereum mostly does not."
+
+## 2. Peel chain
+
+**What.** A large balance moves through a long sequence of addresses. At each hop a small amount is "peeled" off to a destination (often an exchange deposit address) and the large remainder moves to a fresh address.
+
+**Why it matters.** Classic layering pattern after hacks and ransomware. The small peels are where cash-out happens, so they point to exchanges you can send a records request to.
+
+**Detect.** Long chain of 1-in / 2-out hops, one output much larger than the other, fresh addresses used once, short time between hops. (Phase 2 heuristic.)
+
+**Say it.** "A peel chain is like slicing a salami: the big piece keeps moving to new wallets, the thin slices go to cash-out points. I follow the big piece to see the pattern and the slices to find the exchange."
+
+## 3. Structuring (smurfing)
+
+**What.** Splitting a large amount into many smaller transfers to stay under reporting thresholds or avoid attention.
+
+**Detect.** Many transfers of similar size just under a round threshold, in a short window, from one source or converging on one destination. Distinguish from payroll or exchange batch payouts by regularity and counterparty labels. (Phase 2 heuristic.)
+
+## 4. Mixers
+
+**What.** Services that pool funds from many users and pay out to fresh addresses so the on-chain link between deposit and withdrawal is broken. Custodial mixers hold funds; non-custodial ones (e.g. Tornado Cash) use smart contracts and zero-knowledge proofs.
+
+**Why it matters.** A deposit into a mixer is a strong laundering indicator. Tracing through it relies on timing and amount correlation (fixed denominations, deposit-withdrawal timing), which gives probabilities, not proof.
+
+**Legal note.** Tornado Cash was sanctioned by US OFAC in 2022 and later removed from the SDN list in 2025 (to verify exact dates on day 8).
+
+**Say it.** "A mixer breaks the direct link. I can show funds went in, and I can show candidate withdrawals by amount and timing, but I must present those as likelihoods, not certainties."
+
+## 5. Bridges and chain hopping
+
+**What.** A bridge locks or burns an asset on one chain and releases or mints it on another. Chain hopping = moving funds across chains to break single-chain tracing.
+
+**Why it matters.** The trail continues on another chain; you need the bridge's event logs to pair the deposit on chain A with the release on chain B. Large hacks have also targeted bridges themselves (e.g. Ronin, 2022).
+
+**In ChainTrace.** Phase 2 flags known bridge contracts; Etherscan V2's `chainid` lets the same client follow EVM chains.
+
+## 6. OTC desks and money changers
+
+**What.** Over-the-counter brokers trade crypto for fiat or other crypto outside order books, often for large amounts. Money changers (in Hebrew, roughly נותני שירותי מטבע) convert between cash and crypto.
+
+**Why it matters.** They are the bridge between the blockchain and real-world cash. Unlicensed or non-compliant OTC desks are a key laundering channel; licensed ones hold KYC records.
+
+**Israel context.** Crypto service providers are regulated as financial asset service providers (נותן שירות בנכס פיננסי) and are subject to AML obligations; IMPA is the financial intelligence unit (to verify the exact statute names and obligations on day 4).
+
+## 7. KYC exchange attribution
+
+**What.** Regulated exchanges know their customers (KYC). If funds reach an exchange deposit address, the exchange can link it to an identified account, through a lawful records request or court order.
+
+**Why it matters.** This is usually the point where a pseudonymous trail becomes a named person. Deposit addresses are typically unique per customer and get swept to the exchange's hot wallet, which is how they are recognised on-chain.
+
+**Say it.** "My goal in a trace is to reach a regulated exchange. The blockchain gives me the deposit address and time; the exchange, via a lawful request, gives me the identity."
+
+## 8. Chain of custody (שרשרת משמורת)
+
+**What.** A documented record of who collected each piece of evidence, when, how, and every handling since, so the court can trust it was not altered.
+
+**In ChainTrace.** Every API response is stored raw with SHA-256 of the raw bytes and of an RFC 8785 canonical form, plus timestamp, endpoint and collector version. Every graph edge links to the snapshot that proves it. Reports hash their canonical data, and `verify` recomputes it. Phase 3 adds a hash-chained, append-only audit log.
+
+**Say it.** "A hash proves the data has not changed since I hashed it. It does not prove the data was true when I received it. That is why I store the raw response and can re-check any transaction against an independent node."
+
+## 9. Reproducibility of hashes
+
+**Why canonical JSON.** The same data can be serialised in many byte forms (key order, whitespace, number format). RFC 8785 defines one canonical form, so the same inputs always give the same hash, which is what makes a report reproducible.
+
+## 10. Taint analysis methods
+
+FIFO (first in, first out), LIFO, haircut (proportional share of every outgoing transfer), poison (everything touched is tainted). Each gives different answers for the same graph. Pick one, state it in the report, and be able to defend it. (Day 6.)
+
+---
+
+## Architecture answers
+
+- **Why Postgres, not Neo4j, for the graph?** A capped 2-hop trace is thousands of edges; indexed edge tables plus recursive CTEs answer in milliseconds, with one database to secure and back up, and evidence committing atomically with the graph. Neo4j becomes worth it for deep path algorithms over millions of edges.
+- **Why amounts as `numeric(78,0)` and strings in JSON?** uint256 has up to 78 decimal digits; `double`, C# `decimal` and JavaScript `number` lose precision.
+- **Why `202 Accepted` for traces?** A trace takes tens of seconds under the 3 calls/s limit; long HTTP requests break and show no progress.
+- **Why refresh-token rotation with families?** A stolen refresh token used after the real one is detected as reuse, and the whole family is revoked.
