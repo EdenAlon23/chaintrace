@@ -43,7 +43,7 @@ dotnet test tests/ChainTrace.IntegrationTests   # needs Docker (Testcontainers)
 cd analytics && python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]" && pytest
 
-# Web
+# Web (the dev server forwards /api to CHAINTRACE_API, default http://localhost:8080)
 cd web && npm ci && npm test && npm run dev
 ```
 
@@ -128,6 +128,16 @@ Cases (`/api/v1/cases`) belong to whoever opened them; admins see all, others ge
 - Notes are append-only. A correction is a new note with `correctsNoteId`. Database triggers refuse `UPDATE`, `DELETE` and `TRUNCATE` on notes and evidence.
 - `POST /cases/{id}/evidence` pins a completed trace, an address or a transaction. The item is frozen as RFC 8785 canonical JSON and its SHA-256 stored; a check constraint makes PostgreSQL recompute that hash on insert. `GET .../evidence/{id}/content` returns the exact bytes, so `sha256sum` of the download equals `X-Content-SHA256`.
 - Closed cases take no new notes or evidence (409) until reopened.
+
+## Web client
+
+React + strict TypeScript, Hebrew (RTL) and English. Folders: `components/` (reusable UI), `pages/`, `services/` (all HTTP and session logic), `models/` (types generated from the API), `i18n/`, `utils/`.
+
+- **Session:** the access token lives only in memory (never `localStorage`, which any injected script can read). The HttpOnly refresh cookie restores the session after a reload; refreshes are single-flight and send `X-Requested-With`.
+- **Typed API:** `web/openapi/chaintrace-v1.json` is the API contract; `npm run gen:api` turns it into `src/models/api.generated.ts`, and `openapi-fetch` checks every call against it at compile time. An integration test fails when the API and the committed contract differ; refresh it with `CHAINTRACE_UPDATE_OPENAPI=1 dotnet test --filter OpenApiContractTests`, then `npm run gen:api`.
+- **Validation:** zod schemas give instant feedback; the API validates again and is the authority.
+- **RTL:** the document's `dir` and `lang` follow the language; CSS uses logical properties; addresses and hashes are wrapped in `<bdi dir="ltr">` so they never reorder inside Hebrew text. Times are shown in UTC and labelled.
+- **Accessibility:** labelled fields with errors tied by `aria-describedby`, a skip link, visible focus, 44px touch targets. Tests run axe-core on each page in both languages.
 
 ## Security in CI
 

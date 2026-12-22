@@ -19,6 +19,8 @@ public class SecureByDefaultTests(ApiFactory factory) : IClassFixture<ApiFactory
         "api/v1/auth/refresh",
         "health/live",
         "health/ready",
+        // Mapped only in Development and Testing (Program.cs); production does not serve the contract.
+        "openapi/{documentName}.json",
     ];
 
     [Fact]
