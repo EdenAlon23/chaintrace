@@ -47,6 +47,31 @@ pip install -e ".[dev]" && pytest
 cd web && npm ci && npm test && npm run dev
 ```
 
+## Analytics service (Etherscan)
+
+Internal only: reachable from the API on the Compose backend network, every chain endpoint needs `X-Internal-Token`.
+
+| Endpoint | Body | Returns |
+|---|---|---|
+| `POST /internal/v1/eth/address-activity` | `{ address, fromBlock?, toBlock?, maxRecords?, knownTokenContracts? }` | normalized `transactions`, `transfers`, `assets`, the `snapshots` they came from, `truncated` |
+| `POST /internal/v1/eth/transaction` | `{ txHash }` | the same shape for one transaction (tx, receipt logs, internal calls) |
+
+- **Sources:** `txlist` (ETH), `txlistinternal` (ETH moved by contracts), `getLogs` with the ERC-20 `Transfer` topic, once with the address as sender and once as receiver. Logs are used instead of `tokentx` because only logs carry the log index, the stable position of a transfer inside its transaction.
+- **Rate limit:** one token bucket per process, 3 calls/s with capacity 1, so no one-second window exceeds the free tier. Rate-limit replies, 429 and 5xx are retried with exponential backoff and jitter (5 attempts).
+- **Paging:** 1,000 records per page; past Etherscan's 10,000-record window the query restarts from the last block seen and drops duplicates. `maxRecords` caps each source and sets `truncated: true`, so a report can say the data is incomplete.
+- **Evidence:** every response becomes a snapshot: exact bytes (base64), SHA-256 of those bytes, SHA-256 of their RFC 8785 canonical form, the canonical request without the API key, HTTP status and fetch time. Every transaction, transfer and asset lists the snapshots that prove it.
+- **Secrets:** the API key is sent only as Etherscan's `apikey` query parameter. It is stripped from snapshots and cassettes, kept out of error messages, and httpx request logging is turned down so the URL never reaches logs.
+
+### Recording real Etherscan responses (cassettes)
+
+Tests replay recorded responses byte for byte, so they need no network, key or quota. To record one (pin `--to-block` so history cannot change):
+
+```bash
+cd analytics
+export ANALYTICS_INTERNAL_TOKEN=unused ANALYTICS_ETHERSCAN_API_KEY=...   # from your .env, not the command line
+python -m app.tools.record_cassette address 0x... --to-block 19000000 --out tests/cassettes/<name>.json
+```
+
 ## Database
 
 EF Core code-first, PostgreSQL. The schema lives in `src/ChainTrace.Data/Configurations`, migrations in `src/ChainTrace.Data/Migrations`.

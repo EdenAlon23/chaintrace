@@ -112,3 +112,17 @@ The C# domain validates addresses, hashes and amounts, and PostgreSQL enforces t
 - **Why trust X-Forwarded-For only from known networks?** The rate limiter keys on client IP; if anyone could set the header, an attacker would rotate fake IPs to escape the limit.
 
 **Say it.** "A JWT is a signed claim, not a session. I keep it short-lived and put revocation in the refresh layer, where the server keeps state."
+
+---
+
+## 13. Collecting chain data as evidence (days 4–5)
+
+- **Why a raw hash and a canonical hash?** The raw SHA-256 proves exactly which bytes Etherscan sent. The RFC 8785 canonical hash proves which *data* was analysed: re-fetching the same history later gives different bytes (key order, whitespace) but the same canonical hash. Duplicate JSON keys are rejected, because two parsers could read `{"value":"1","value":"999"}` differently.
+- **Why ERC-20 from event logs, not `tokentx`?** `tokentx` has no log index. Without the position of a transfer inside its transaction, the same transfer seen from the sender's side and the receiver's side cannot be matched, and the graph would double count it.
+- **Why ERC-721 is filtered out?** NFTs emit the same `Transfer` event signature. ERC-20 has three topics and a 32-byte amount in data; ERC-721 indexes the token id as a fourth topic. Mixing them would turn an NFT id into a "token amount".
+- **Why `truncated`?** An investigator must never present partial data as complete. If a record cap stops collection, the output says so, and the report will too.
+- **Token names are attacker-controlled.** Anyone can deploy a token called "USDT". Identify tokens by contract address, strip control and bidi characters (a right-to-left override can disguise text), and let the UI escape the rest.
+- **Rate limiting.** A token bucket of capacity 3 at 3/s still allows 5 calls in one second, so capacity is 1. Writing the tests found a real bug: float rounding left 0.9999999 tokens and a wait too small to move the clock, an infinite loop. Fixed with a tolerance.
+- **Secrets in URLs.** Etherscan takes the key only as a query parameter, so any logged URL or exception text leaks it. The client never logs URLs, never chains transport exceptions, and strips the key from every stored request.
+
+**Say it.** "The raw hash proves what I received; the canonical hash proves what I analysed. If someone re-collects the same history, the canonical hash must match mine."
