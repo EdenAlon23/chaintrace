@@ -169,3 +169,50 @@ th, td { text-align: start; padding: 0.5rem; border-block-end: 1px solid var(--b
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .main-nav { order: 0; width: auto; }
 }
+
+/* Trace graph. Cytoscape needs a positioned container with a real height. */
+.graph-canvas,
+.__________cytoscape_container { position: relative; }
+.graph-canvas {
+  block-size: 60vh;
+  min-block-size: 20rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.trace-layout { display: grid; grid-template-columns: 1fr; gap: var(--space); }
+.status-line { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.badge-done { background: var(--info-bg); color: var(--info-text); border-color: transparent; }
+.badge-failed { background: var(--danger-bg); color: var(--danger-text); border-color: transparent; }
+tr[aria-selected='true'] { background: var(--info-bg); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.inline-form { display: flex; flex-direction: column; gap: 0.75rem; }
+.textarea { min-block-size: 6rem; resize: vertical; font: inherit; }
+.select { min-block-size: 2.75rem; }
+.note-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.note { border-inline-start: 3px solid var(--border); padding-inline-start: 0.75rem; }
+.note-correction { border-inline-start-color: var(--focus); }
+.note-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.25rem 0; }
+.note-meta { color: var(--muted); font-size: 0.8125rem; }
+
+@media (min-width: 48rem) {
+  .trace-layout { grid-template-columns: 2fr 1fr; align-items: start; }
+  .inline-form { flex-direction: row; align-items: end; }
+}
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }

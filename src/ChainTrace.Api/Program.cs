@@ -38,8 +38,13 @@ builder.Services.AddControllers(mvc => mvc.Filters.Add<ChainTrace.Api.Infrastruc
         // OpenAPI document (and so the generated TypeScript types) from saying "integer or string".
         json.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
     });
-// The OpenAPI generator reads these (minimal-API) options, not the MVC ones above.
-builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+// The OpenAPI generator reads these (minimal-API) options, not the MVC ones above, so both must
+// match: before enums were added here, the document said "integer" while the API sent "Open".
+builder.Services.ConfigureHttpJsonOptions(json =>
+{
+    json.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    json.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 

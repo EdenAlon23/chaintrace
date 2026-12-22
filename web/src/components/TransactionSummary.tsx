@@ -52,7 +52,7 @@ export function TransactionSummary({ transaction: tx }: { transaction: Transacti
             </div>
             <div>
               <dt>{t.status}</dt>
-              <dd>{tx.status}</dd>
+              <dd>{tx.status ? t.txStatus[tx.status] : t.unknownType}</dd>
             </div>
           </>
         ) : null}
@@ -73,7 +73,7 @@ export function TransactionSummary({ transaction: tx }: { transaction: Transacti
             <tbody>
               {tx.transfers.map((transfer) => (
                 <tr key={transfer.id}>
-                  <td>{transfer.kind}</td>
+                  <td>{messages.trace.kinds[transfer.kind]}</td>
                   <td>
                     <HexValue value={transfer.from} short />
                   </td>

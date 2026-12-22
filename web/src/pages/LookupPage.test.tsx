@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { login, resetAuthForTests, restoreSession } from '../services/authService'
+import { fakeApi } from '../test/fakeApi'
 import { expectNoAxeViolations, json, renderApp } from '../test/render'
 
 /** SYNTHETIC sample shaped like the API's LookupDto; not real chain data. */
@@ -75,5 +76,19 @@ describe('LookupPage', () => {
     const { container } = renderApp(`/lookup?q=${ADDRESS}`, language)
     await screen.findAllByRole('table')
     await expectNoAxeViolations(container)
+  })
+
+  it('starts a trace from a result and opens its progress page', async () => {
+    const api = await fakeApi().signIn()
+    api
+      .on('GET', /\/lookup\//, () => json({ status: 404 }, 404))
+      .on('POST', /\/traces$/, () => json({ id: 'tr-9', status: 'Pending' }, 202))
+      .on('GET', /\/traces\/tr-9$/, { id: 'tr-9', seed: ADDRESS, status: 'Running', addressesExpanded: 0, isPartial: false, error: null })
+    renderApp(`/lookup?q=${ADDRESS}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: '1 hop' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start trace' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Trace' })).toBeInTheDocument()
+    expect(await api.sent('POST', /\/traces$/)[0]!.json()).toEqual({ seed: ADDRESS, maxDepth: 1, fanoutCap: 25 })
   })
 })
