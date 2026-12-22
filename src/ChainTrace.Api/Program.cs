@@ -31,7 +31,15 @@ if (builder.Configuration.GetValue("Tracing:WorkerEnabled", true))
 }
 
 builder.Services.AddControllers(mvc => mvc.Filters.Add<ChainTrace.Api.Infrastructure.DomainExceptionFilter>())
-    .AddJsonOptions(json => json.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(json =>
+    {
+        json.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        // Numbers are numbers: "12" is refused where an integer is expected. This also keeps the
+        // OpenAPI document (and so the generated TypeScript types) from saying "integer or string".
+        json.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    });
+// The OpenAPI generator reads these (minimal-API) options, not the MVC ones above.
+builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
@@ -57,11 +65,14 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-if (app.Environment.IsDevelopment())
+// The OpenAPI document is served outside production only. Tests read it to catch contract drift
+// against the copy the web client's types are generated from.
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
     app.MapOpenApi().AllowAnonymous();
 }
-else
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
     app.UseHttpsRedirection();

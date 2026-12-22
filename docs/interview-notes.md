@@ -157,3 +157,18 @@ The C# domain validates addresses, hashes and amounts, and PostgreSQL enforces t
 - **Hostile text.** Titles and notes are stored without control characters and bidirectional overrides. U+202E can make "gpj.exe" display as "exe.jpg"; in a mixed Hebrew/English UI that matters. HTML escaping is the UI's job at output.
 
 **Say it.** "Evidence is the canonical bytes plus their hash. Download it, run sha256sum, and you get the number printed in the report. The database will not accept a row where those two disagree, and it will not let anyone edit one afterwards."
+
+## 16. The web client: session, contract, RTL (day 8)
+
+**What it does.** Sign in, search for an address or transaction, see what has been collected, in Hebrew or English.
+
+**Decisions worth defending.**
+- **Access token in memory, not localStorage.** Any script running on the page can read localStorage, so one XSS bug would leak every session. A memory variable dies with the tab; the HttpOnly refresh cookie, which JavaScript cannot read at all, brings the session back after a reload.
+- **Single-flight refresh.** Every refresh rotates the cookie, and the server revokes the whole session if an old cookie is reused (day 3). If ten requests got 401 at once and each refreshed, nine would present a cookie that was already rotated, and the server would treat that as theft and log the user out. One shared refresh promise avoids it.
+- **The contract is a file in the repo.** The API's OpenAPI document is committed and the TypeScript types are generated from it. A test compares the running API with the file, so a backend change that would break the frontend fails CI instead of failing in a browser. Making JSON numbers strict on the server also removed "integer or string" from every numeric field in the contract.
+- **Open-redirect check.** After sign-in the app returns to `?next=`. Only same-site paths are accepted: `//evil.example` and `https://…` go to the default page instead.
+- **The URL holds the search.** `/lookup?q=0x…` can be bookmarked or sent to a colleague, and back/forward works. The page derives what to show from the URL; the only effect is the fetch, guarded so a slow old answer cannot overwrite a newer one.
+- **RTL details.** Flipping `dir` is the easy part. Hex strings inside Hebrew text get reordered by the Unicode bidi algorithm unless isolated, so every address and hash is in `<bdi dir="ltr">`. Layout uses `margin-inline-start` etc., so no mirrored CSS is needed.
+- **Amounts with BigInt.** uint256 needs 78 digits; a JavaScript number is exact to about 16. Formatting uses BigInt and never shows a non-zero dust amount as "0".
+
+**Say it.** "A stolen localStorage token is a full session; a memory token plus an HttpOnly cookie means XSS can act while the tab is open but cannot walk away with the credentials."
