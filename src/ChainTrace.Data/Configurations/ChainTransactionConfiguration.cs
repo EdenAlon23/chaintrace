@@ -17,13 +17,19 @@ internal sealed class ChainTransactionConfiguration : IEntityTypeConfiguration<C
             table.HasCheckConstraint("ck_transactions_value_wei", Conversions.Uint256Check("value_wei"));
             table.HasCheckConstraint("ck_transactions_fee_wei", Conversions.Uint256Check("fee_wei"));
             table.HasCheckConstraint("ck_transactions_block_number", "block_number >= 0");
+            // Details are all known or all unknown: a half-filled transaction would be misleading evidence.
+            table.HasCheckConstraint(
+                "ck_transactions_details_all_or_none",
+                "(from_address_id IS NULL AND value_wei IS NULL AND fee_wei IS NULL AND status IS NULL) OR " +
+                "(from_address_id IS NOT NULL AND value_wei IS NOT NULL AND fee_wei IS NOT NULL AND status IS NOT NULL)");
         });
 
         builder.HasKey(tx => tx.Id);
+        builder.Ignore(tx => tx.HasDetails);
         builder.Property(tx => tx.Id).UseIdentityAlwaysColumn();
         builder.Property(tx => tx.Hash).HasColumnName("tx_hash").HasMaxLength(128);
-        builder.Property(tx => tx.ValueWei).AsUint256();
-        builder.Property(tx => tx.FeeWei).AsUint256();
+        builder.Property(tx => tx.ValueWei).AsNullableUint256();
+        builder.Property(tx => tx.FeeWei).AsNullableUint256();
         builder.Property(tx => tx.Status).HasConversion<string>().HasMaxLength(16);
 
         builder.HasIndex(tx => new { tx.ChainId, tx.Hash }).IsUnique();

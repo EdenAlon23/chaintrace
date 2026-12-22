@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ChainTrace.IntegrationTests.Infrastructure;
 
@@ -37,6 +39,15 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Bootstrap:AdminEmail", AdminEmail);
         builder.UseSetting("Bootstrap:AdminPassword", AdminPassword);
         builder.UseSetting("RateLimiting:AuthPermitsPerMinute", AuthPermitsPerMinute.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        // Tests drive the trace processor themselves, step by step, instead of a background loop.
+        builder.UseSetting("Tracing:WorkerEnabled", "false");
+        builder.UseSetting("Analytics:BaseUrl", "http://analytics.invalid");
+        builder.UseSetting("Analytics:InternalToken", "integration-test-internal-token");
+        builder.ConfigureTestServices(ConfigureTestServices);
+    }
+
+    protected virtual void ConfigureTestServices(IServiceCollection services)
+    {
     }
 }
 

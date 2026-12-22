@@ -10,14 +10,15 @@ public sealed class Transfer
 {
     private Transfer()
     {
+        Position = TransferPosition.Native;
     }
 
     public long Id { get; private set; }
     public long TransactionId { get; private set; }
     public TransferKind Kind { get; private set; }
 
-    /// <summary>Position inside the transaction (log index or trace index); 0 for the native value transfer.</summary>
-    public int Ordinal { get; private set; }
+    /// <summary>Position inside the transaction; see <see cref="TransferPosition"/>.</summary>
+    public string Position { get; private set; }
 
     public long FromAddressId { get; private set; }
     public long ToAddressId { get; private set; }
@@ -32,19 +33,23 @@ public sealed class Transfer
     public static Transfer Create(
         long transactionId,
         TransferKind kind,
-        int ordinal,
+        string position,
         long fromAddressId,
         long toAddressId,
         int assetId,
         Uint256 amountRaw,
         DateTimeOffset blockTime)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
+        if (!TransferPosition.IsValid(position))
+        {
+            throw new ArgumentException("Invalid transfer position.", nameof(position));
+        }
+
         return new Transfer
         {
             TransactionId = transactionId,
             Kind = kind,
-            Ordinal = ordinal,
+            Position = position,
             FromAddressId = fromAddressId,
             ToAddressId = toAddressId,
             AssetId = assetId,

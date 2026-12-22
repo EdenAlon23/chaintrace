@@ -36,7 +36,7 @@ public class ChainDataSchemaTests(MigratedDatabase database) : IClassFixture<Mig
         Assert.Equal("eth", ethereum.Code);
         Assert.Equal(LedgerModel.Account, ethereum.LedgerModel);
         Assert.True(ether.IsNative);
-        Assert.Equal(18, ether.Decimals);
+        Assert.Equal((byte)18, ether.Decimals);
         Assert.Null(ether.ContractAddressId);
     }
 
@@ -109,7 +109,7 @@ public class ChainDataSchemaTests(MigratedDatabase database) : IClassFixture<Mig
         var first = await AddTransferAsync(context, Uint256.From(5), ordinal: 3);
 
         context.Transfers.Add(Transfer.Create(
-            first.TransactionId, first.Kind, first.Ordinal, first.FromAddressId, first.ToAddressId,
+            first.TransactionId, first.Kind, first.Position, first.FromAddressId, first.ToAddressId,
             first.AssetId, first.AmountRaw, first.BlockTime));
 
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
@@ -155,6 +155,11 @@ public class ChainDataSchemaTests(MigratedDatabase database) : IClassFixture<Mig
 
     private static async Task<Transfer> AddTransferAsync(ChainTrace.Data.ChainTraceDbContext context, Uint256 amount, int ordinal)
     {
+        return await AddTransferAsync(context, amount, TransferPosition.Log(ordinal)).ConfigureAwait(false);
+    }
+
+    private static async Task<Transfer> AddTransferAsync(ChainTrace.Data.ChainTraceDbContext context, Uint256 amount, string position)
+    {
         var from = Address.ForEthereum(EthAddress.Parse(RandomAddress()));
         var to = Address.ForEthereum(EthAddress.Parse(RandomAddress()));
         context.Addresses.AddRange(from, to);
@@ -168,7 +173,7 @@ public class ChainDataSchemaTests(MigratedDatabase database) : IClassFixture<Mig
         await context.SaveChangesAsync();
 
         var transfer = Transfer.Create(
-            transaction.Id, TransferKind.Erc20, ordinal, from.Id, to.Id, KnownChains.EtherAssetId, amount, blockTime);
+            transaction.Id, TransferKind.Erc20, position, from.Id, to.Id, KnownChains.EtherAssetId, amount, blockTime);
         context.Transfers.Add(transfer);
         await context.SaveChangesAsync();
         return transfer;

@@ -19,14 +19,21 @@ public sealed class ChainTransaction
     public string Hash { get; private set; }
     public long BlockNumber { get; private set; }
     public DateTimeOffset BlockTime { get; private set; }
-    public long FromAddressId { get; private set; }
+    /// <summary>
+    /// Null while only the transaction's position in the chain is known. A token transfer found in
+    /// an address's event logs tells us hash, block and time, but not who sent the transaction,
+    /// its value, fee or status; those are filled in when the full transaction is fetched.
+    /// </summary>
+    public long? FromAddressId { get; private set; }
 
     /// <summary>Null when the transaction created a contract.</summary>
     public long? ToAddressId { get; private set; }
 
-    public Uint256 ValueWei { get; private set; }
-    public Uint256 FeeWei { get; private set; }
-    public TransactionStatus Status { get; private set; }
+    public Uint256? ValueWei { get; private set; }
+    public Uint256? FeeWei { get; private set; }
+    public TransactionStatus? Status { get; private set; }
+
+    public bool HasDetails => FromAddressId is not null;
 
     public static ChainTransaction ForEthereum(
         TxHash hash,

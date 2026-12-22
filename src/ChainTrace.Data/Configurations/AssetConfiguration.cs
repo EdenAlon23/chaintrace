@@ -13,12 +13,14 @@ internal sealed class AssetConfiguration : IEntityTypeConfiguration<Asset>
         {
             // A native coin has no contract; a token always has one.
             table.HasCheckConstraint("ck_assets_native_has_no_contract", "is_native = (contract_address_id IS NULL)");
-            table.HasCheckConstraint("ck_assets_decimals", "decimals <= 36");
+            table.HasCheckConstraint("ck_assets_decimals", $"decimals <= {Asset.MaxDecimals}");
+            // Tokens may not report metadata; the native coin always has it.
+            table.HasCheckConstraint("ck_assets_native_has_metadata", "NOT is_native OR (symbol IS NOT NULL AND decimals IS NOT NULL)");
         });
 
         builder.HasKey(asset => asset.Id);
         builder.Property(asset => asset.Id).UseIdentityByDefaultColumn();
-        builder.Property(asset => asset.Symbol).HasMaxLength(32);
+        builder.Property(asset => asset.Symbol).HasMaxLength(Asset.MaxSymbolLength);
 
         builder.HasIndex(asset => new { asset.ChainId, asset.ContractAddressId }).IsUnique();
         // Exactly one native asset per chain.
