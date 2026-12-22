@@ -1,5 +1,7 @@
 using ChainTrace.Core.Abstractions;
 using ChainTrace.Services.Auth;
+using ChainTrace.Services.Cases;
+using ChainTrace.Services.ChainQueries;
 using ChainTrace.Services.Security;
 using ChainTrace.Services.ChainData;
 using ChainTrace.Services.Tracing;
@@ -23,6 +25,8 @@ public static class DependencyInjection
         services.AddScoped<TraceService>();
         services.AddScoped<TraceRunner>();
         services.AddScoped<TraceJobProcessor>();
+        services.AddScoped<CaseService>();
+        services.AddScoped<ChainQueryService>();
 
         services.AddOptions<AnalyticsOptions>().BindConfiguration(AnalyticsOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
         services.AddHttpClient<IChainDataClient, AnalyticsChainDataClient>((provider, client) =>

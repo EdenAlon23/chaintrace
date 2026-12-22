@@ -37,7 +37,14 @@ public sealed record TraceJobDto(
     }
 }
 
-public sealed record GraphNodeDto(string Address, int Depth, bool? IsContract);
+public sealed record GraphNodeDto(string Address, int Depth, bool? IsContract)
+{
+    public static GraphNodeDto From(TraceGraphNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return new GraphNodeDto(node.Address, node.Depth, node.IsContract);
+    }
+}
 
 /// <summary>Amounts are decimal strings: uint256 does not fit in a JSON (JavaScript) number.</summary>
 public sealed record GraphEdgeDto(
@@ -53,7 +60,16 @@ public sealed record GraphEdgeDto(
     string? Symbol,
     byte? Decimals,
     string AmountRaw,
-    IReadOnlyList<Guid> Evidence);
+    IReadOnlyList<Guid> Evidence)
+{
+    public static GraphEdgeDto FromEdge(TraceGraphEdge e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return new GraphEdgeDto(
+            e.TransferId, e.From, e.To, e.Kind, e.Position, e.TxHash, e.BlockNumber, e.BlockTime, e.TokenContract, e.Symbol,
+            e.Decimals, e.Amount.ToString(), e.EvidenceSnapshotIds);
+    }
+}
 
 public sealed record TraceGraphDto(Guid TraceId, TraceJobStatus Status, bool IsPartial, IReadOnlyList<GraphNodeDto> Nodes, IReadOnlyList<GraphEdgeDto> Edges)
 {
@@ -65,9 +81,7 @@ public sealed record TraceGraphDto(Guid TraceId, TraceJobStatus Status, bool IsP
             job.Id,
             job.Status,
             job.IsPartial,
-            graph.Nodes.Select(n => new GraphNodeDto(n.Address, n.Depth, n.IsContract)).ToList(),
-            graph.Edges.Select(e => new GraphEdgeDto(
-                e.TransferId, e.From, e.To, e.Kind, e.Position, e.TxHash, e.BlockNumber, e.BlockTime, e.TokenContract, e.Symbol,
-                e.Decimals, e.Amount.ToString(), e.EvidenceSnapshotIds)).ToList());
+            graph.Nodes.Select(GraphNodeDto.From).ToList(),
+            graph.Edges.Select(GraphEdgeDto.FromEdge).ToList());
     }
 }

@@ -111,6 +111,24 @@ CHAINTRACE_TEST_POSTGRES="Host=localhost;Username=postgres;Password=..." dotnet 
 - **Privacy.** `GET /api/v1/traces/{id}` and `/graph` answer 404, not 403, for someone else's trace, so ids cannot be probed. Admins see all traces. Creating traces is rate-limited per user (`RateLimiting__TracesPerHour`, default 30).
 - Set `Tracing__WorkerEnabled=false` to run an API instance that only serves requests.
 
+## Cases and chain views
+
+Chain views read only data ChainTrace has already collected; a trace is what fetches new data.
+
+- `GET /api/v1/lookup/{address-or-tx}`: one search box. 404 means nothing stored yet.
+- `GET /api/v1/addresses/{address}`: activity window and per-asset totals over stored data.
+- `GET /api/v1/addresses/{address}/transfers?direction=&asset=&from=&to=&cursor=&limit=`: newest first, keyset-paged (an opaque cursor, stable while new data arrives).
+- `GET /api/v1/addresses/{address}/neighborhood?depth=1|2`: a recursive CTE over stored transfers in both directions, capped at 500 nodes and 2000 edges (`truncated` says when).
+- `GET /api/v1/transactions/{hash}`: the transaction and every transfer in it. `hasDetails: false` means it is known only from a token event.
+
+Cases (`/api/v1/cases`) belong to whoever opened them; admins see all, others get 404.
+
+- Numbered `CT-<year>-<sequence>` from a database sequence.
+- `PATCH` needs `If-Match` with the ETag from `GET`: 428 without it, 412 if someone changed the case since.
+- Notes are append-only. A correction is a new note with `correctsNoteId`. Database triggers refuse `UPDATE`, `DELETE` and `TRUNCATE` on notes and evidence.
+- `POST /cases/{id}/evidence` pins a completed trace, an address or a transaction. The item is frozen as RFC 8785 canonical JSON and its SHA-256 stored; a check constraint makes PostgreSQL recompute that hash on insert. `GET .../evidence/{id}/content` returns the exact bytes, so `sha256sum` of the download equals `X-Content-SHA256`.
+- Closed cases take no new notes or evidence (409) until reopened.
+
 ## Security in CI
 
 Every pull request runs build and tests for all three services, CodeQL (C#, Python, TypeScript), a Trivy scan of each container image, dependency vulnerability audits (NuGet, pip-audit, npm audit), and a gitleaks secret scan. Dependabot proposes weekly updates. Third-party actions with a history of tag compromise are pinned to a full commit SHA.

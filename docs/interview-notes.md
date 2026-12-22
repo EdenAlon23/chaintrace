@@ -141,3 +141,19 @@ The C# domain validates addresses, hashes and amounts, and PostgreSQL enforces t
 - **Testing concurrency for real.** A test starts several workers claiming at once on a real PostgreSQL and checks that exactly one gets the job. In-memory databases cannot test locking.
 
 **Say it.** "Every edge in the graph is one transfer, and every transfer points at the raw response it was read from and that response's hash. Run the trace again and you get the same rows plus a second, independent piece of evidence."
+
+## 15. Cases, evidence and the neighbourhood query (day 7)
+
+**What it does.** Investigators search what has been collected, look at an address's 1- or 2-hop neighbourhood, open cases, write notes and pin evidence. Each pinned item is a frozen copy with a SHA-256.
+
+**Decisions worth defending.**
+- **Freeze a copy; don't point at live rows.** An address keeps gaining transfers as more data is collected. If evidence were only a reference, the report would change after the fact. So evidence stores the canonical JSON it was hashed from. The copy holds data only, no pin time or user, so the same unchanged data always gives the same hash, and a different hash later proves something changed.
+- **One canonical form across two languages.** Python's analytics service and .NET both hash JSON. Both use RFC 8785, and a unit test pins the .NET output to bytes produced by the reference Python library. Key order is by UTF-16 code units: an emoji sorts before a full-width "A", which a naive code-point sort gets wrong.
+- **Append-only enforced by the database.** The code never edits notes. Triggers make sure nothing else can either: a bug, a migration or a hand-typed `UPDATE` gets an error. A correction is a new note pointing at the old one, so the history shows both.
+- **The database checks the hash.** `CHECK (content_sha256 = sha256(content))` means a row whose content and hash disagree cannot exist.
+- **Optimistic concurrency with If-Match.** PostgreSQL's `xmin` changes on every update. GET returns it as an ETag, PATCH must send it back, and EF adds `WHERE xmin = …` to the UPDATE. Two investigators editing at once: the second gets 412 instead of silently overwriting the first. Missing If-Match is 428, so a client cannot skip the check by forgetting it.
+- **Neighbourhood CTE: UNION, not CYCLE.** The plan said to use the `CYCLE` clause. In practice `CYCLE` tracks a path per row, so it enumerates every path: a hub with 1,000 counterparties blows up at hop 2. `UNION` (not `UNION ALL`) drops an (address, depth) row already found, so the work is per distinct address per hop, and the depth limit alone ends cycles like A → B → A. Edges between two nodes on the outer ring are left out, because they lie one hop further than asked.
+- **Keyset pagination.** `WHERE (block_time, id) < (last_time, last_id)` instead of `OFFSET`. Page 1,000 is as fast as page 1, and rows arriving mid-browse do not shift pages. The cursor is opaque base64, validated on the way in.
+- **Hostile text.** Titles and notes are stored without control characters and bidirectional overrides. U+202E can make "gpj.exe" display as "exe.jpg"; in a mixed Hebrew/English UI that matters. HTML escaping is the UI's job at output.
+
+**Say it.** "Evidence is the canonical bytes plus their hash. Download it, run sha256sum, and you get the number printed in the report. The database will not accept a row where those two disagree, and it will not let anyone edit one afterwards."

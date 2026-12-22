@@ -7,6 +7,7 @@ using ChainTrace.Services.ChainData;
 using ChainTrace.Services.Tracing;
 using Microsoft.Extensions.DependencyInjection;
 using static ChainTrace.IntegrationTests.Infrastructure.AuthClient;
+using static ChainTrace.IntegrationTests.Infrastructure.TestApi;
 using static ChainTrace.IntegrationTests.Infrastructure.FakeChainDataClient;
 
 namespace ChainTrace.IntegrationTests;
@@ -211,31 +212,7 @@ public class TraceEndpointTests(TraceApiFactory factory) : IClassFixture<TraceAp
         Assert.Single(claims, job => job is not null);
     }
 
-    private async Task RunAllJobsAsync()
-    {
-        for (var i = 0; i < 100; i++)
-        {
-            await using var scope = factory.Services.CreateAsyncScope();
-            if (!await scope.ServiceProvider.GetRequiredService<TraceJobProcessor>().ProcessNextAsync(CancellationToken.None))
-            {
-                return;
-            }
-        }
-
-        Assert.Fail("Jobs did not drain.");
-    }
-
-    private static async Task<string> AdminTokenAsync(HttpClient client) =>
-        (await LoginOkAsync(client, ApiFactory.AdminEmail, ApiFactory.AdminPassword)).Token.AccessToken;
-
-    private static async Task<string> NewInvestigatorAsync(HttpClient client, string adminToken)
-    {
-        var email = $"inv-{Guid.NewGuid():N}@chaintrace.test";
-        using var created = await client.SendAsync(Authorized(HttpMethod.Post, "/api/v1/users", adminToken,
-            new { email, displayName = "Investigator", role = "Investigator", password = "investigator-password" }));
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        return (await LoginOkAsync(client, email, "investigator-password")).Token.AccessToken;
-    }
+    private Task RunAllJobsAsync() => TestApi.RunAllJobsAsync(factory);
 
     private static async Task<TraceJson> CreateTraceAsync(HttpClient client, string token, string seed, int maxDepth, int fanoutCap = 25)
     {
@@ -243,12 +220,5 @@ public class TraceEndpointTests(TraceApiFactory factory) : IClassFixture<TraceAp
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         Assert.NotNull(response.Headers.Location);
         return (await response.Content.ReadFromJsonAsync<TraceJson>(Json))!;
-    }
-
-    private static async Task<T> GetAsync<T>(HttpClient client, string token, string url)
-    {
-        using var response = await client.SendAsync(Authorized(HttpMethod.Get, url, token));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<T>(Json))!;
     }
 }
