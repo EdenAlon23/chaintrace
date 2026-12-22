@@ -11,9 +11,13 @@ class Settings(BaseSettings):
 
     # Shared secret the .NET API sends in X-Internal-Token. Required: the service refuses to start without it.
     internal_token: SecretStr
+    # Optional at start-up so health checks work without it; chain endpoints answer 503 until it is set.
     etherscan_api_key: SecretStr | None = None
     etherscan_base_url: str = "https://api.etherscan.io/v2/api"
+    # Free tier: 3 calls per second, 100,000 per day.
     etherscan_calls_per_second: float = 3.0
+    etherscan_max_attempts: int = 5
+    etherscan_timeout_seconds: float = 30.0
 
 
 @lru_cache
