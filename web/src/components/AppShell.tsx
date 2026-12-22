@@ -21,6 +21,7 @@ export function AppShell() {
           {status === 'signedIn' ? (
             <nav aria-label={messages.nav.mainLabel} className="main-nav">
               <NavLink to="/lookup">{messages.nav.lookup}</NavLink>
+              <NavLink to="/cases">{messages.nav.cases}</NavLink>
             </nav>
           ) : null}
           <div className="top-bar-actions">

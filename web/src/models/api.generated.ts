@@ -897,7 +897,8 @@ export interface components {
             version: string;
             evidence: components["schemas"]["EvidenceDto"][];
         };
-        CaseStatus: number;
+        /** @enum {unknown} */
+        CaseStatus: "Open" | "Closed";
         CaseSummaryDto: {
             /** Format: uuid */
             id: string;
@@ -950,7 +951,8 @@ export interface components {
             /** Format: date-time */
             addedAt: string;
         };
-        EvidenceKind: number;
+        /** @enum {unknown} */
+        EvidenceKind: "Trace" | "Address" | "Transaction";
         GraphEdgeDto: {
             /** Format: int64 */
             id: number;
@@ -1064,8 +1066,10 @@ export interface components {
             /** Format: date-time */
             completedAt: null | string;
         };
-        TraceJobStatus: number;
-        TraceSeedType: number;
+        /** @enum {unknown} */
+        TraceJobStatus: "Pending" | "Running" | "Completed" | "Failed";
+        /** @enum {unknown} */
+        TraceSeedType: "Address" | "Transaction";
         TransactionDto: {
             hash: string;
             /** Format: int64 */
@@ -1080,9 +1084,12 @@ export interface components {
             status: null | components["schemas"]["TransactionStatus"];
             transfers: components["schemas"]["GraphEdgeDto"][];
         };
-        TransactionStatus: number;
-        TransferDirection: number;
-        TransferKind: number;
+        /** @enum {unknown} */
+        TransactionStatus: "Success" | "Failed" | null;
+        /** @enum {unknown} */
+        TransferDirection: "Both" | "In" | "Out";
+        /** @enum {unknown} */
+        TransferKind: "Native" | "Internal" | "Erc20";
         UpdateCaseRequest: {
             title: null | string;
             description: null | string;
@@ -1095,7 +1102,8 @@ export interface components {
             displayName: string;
             role: components["schemas"]["UserRole"];
         };
-        UserRole: number;
+        /** @enum {unknown} */
+        UserRole: "Investigator" | "Admin";
     };
     responses: never;
     parameters: never;

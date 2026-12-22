@@ -7,7 +7,7 @@ export interface I18nValue {
   messages: Messages
   setLanguage: (language: Language) => void
   /** Fills {placeholders}. Values are plain text: React escapes them when rendered. */
-  format: (template: string, values: Record<string, string>) => string
+  format: (template: string, values: Record<string, string | number>) => string
 }
 
 export const I18nContext = createContext<I18nValue | null>(null)

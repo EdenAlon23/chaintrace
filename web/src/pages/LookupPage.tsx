@@ -3,9 +3,13 @@ import { useSearchParams } from 'react-router'
 import { AddressSummary } from '../components/AddressSummary'
 import { Alert } from '../components/Alert'
 import { FormField } from '../components/FormField'
+import { PinToCase } from '../components/PinToCase'
+import { StartTrace } from '../components/StartTrace'
 import { TransactionSummary } from '../components/TransactionSummary'
 import { useI18n } from '../i18n/useI18n'
+import { EvidenceKind } from '../models'
 import { lookup, type LookupOutcome } from '../services/lookupService'
+import { shorten } from '../utils/format'
 import { lookupSchema } from '../utils/validation'
 
 type View = { state: 'idle' } | { state: 'loading' } | { state: 'done'; outcome: LookupOutcome }
@@ -80,12 +84,15 @@ export function LookupPage() {
         </button>
       </form>
       <LookupResult view={view} />
+      {view.state === 'done' && canonical !== null && (view.outcome.status === 'found' || view.outcome.status === 'notFound') ? (
+        <StartTrace key={canonical} seed={canonical} />
+      ) : null}
     </section>
   )
 }
 
 function LookupResult({ view }: { view: View }) {
-  const { messages } = useI18n()
+  const { messages, format } = useI18n()
   if (view.state === 'idle') return null
   if (view.state === 'loading') {
     return (
@@ -98,8 +105,36 @@ function LookupResult({ view }: { view: View }) {
   const { outcome } = view
   switch (outcome.status) {
     case 'found':
-      if (outcome.result.address) return <AddressSummary address={outcome.result.address} />
-      if (outcome.result.transaction) return <TransactionSummary transaction={outcome.result.transaction} />
+      if (outcome.result.address) {
+        const { address } = outcome.result.address
+        return (
+          <>
+            <AddressSummary address={outcome.result.address} />
+            <PinToCase
+              key={address}
+              kind={EvidenceKind.Address}
+              reference={address}
+              defaultLabel={format(messages.trace.addressLabel, { address: shorten(address) })}
+              submitLabel={messages.trace.pinAddress}
+            />
+          </>
+        )
+      }
+      if (outcome.result.transaction) {
+        const { hash } = outcome.result.transaction
+        return (
+          <>
+            <TransactionSummary transaction={outcome.result.transaction} />
+            <PinToCase
+              key={hash}
+              kind={EvidenceKind.Transaction}
+              reference={hash}
+              defaultLabel={format(messages.trace.transactionLabel, { hash: shorten(hash) })}
+              submitLabel={messages.trace.pinTransaction}
+            />
+          </>
+        )
+      }
       return <Alert tone="error">{messages.errors.generic}</Alert>
     case 'notFound':
       return <Alert tone="info">{messages.lookup.notFound}</Alert>

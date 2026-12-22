@@ -32,3 +32,12 @@ export interface ProblemDetails {
   detail?: string
   traceId?: string
 }
+
+/*
+ * Enum values as the API sends them (names, via JsonStringEnumConverter). Typed against the
+ * generated unions, so a renamed or removed member on the server is a compile error here.
+ */
+export const TraceStatus = { Pending: 'Pending', Running: 'Running', Completed: 'Completed', Failed: 'Failed' } as const satisfies Record<string, Schemas['TraceJobStatus']>
+export const CaseStatus = { Open: 'Open', Closed: 'Closed' } as const satisfies Record<string, Schemas['CaseStatus']>
+export const EvidenceKind = { Trace: 'Trace', Address: 'Address', Transaction: 'Transaction' } as const satisfies Record<string, Schemas['EvidenceKind']>
+export const TransferKind = { Native: 'Native', Internal: 'Internal', Erc20: 'Erc20' } as const satisfies Record<string, Schemas['TransferKind']>

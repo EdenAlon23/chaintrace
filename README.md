@@ -138,6 +138,21 @@ React + strict TypeScript, Hebrew (RTL) and English. Folders: `components/` (reu
 - **Validation:** zod schemas give instant feedback; the API validates again and is the authority.
 - **RTL:** the document's `dir` and `lang` follow the language; CSS uses logical properties; addresses and hashes are wrapped in `<bdi dir="ltr">` so they never reorder inside Hebrew text. Times are shown in UTC and labelled.
 - **Accessibility:** labelled fields with errors tied by `aria-describedby`, a skip link, visible focus, 44px touch targets. Tests run axe-core on each page in both languages.
+- **Trace view:** `/traces/:id` polls the job (1 s, backing off to 5 s) until it completes, then draws the graph with Cytoscape: concentric rings by hop, node size by log2 of the transfer count (not value: ETH and tokens cannot be added up without prices), edges labelled with amount and asset. The graph library is code-split and loads only on this page. A table of every transfer sits next to the canvas, so keyboard and screen-reader users get the same data.
+- **Case pages:** `/cases` lists and opens cases; `/cases/:id` edits with `If-Match` (a stale edit is refused and the latest version is shown), adds notes and corrections (originals never change), and downloads evidence after checking its SHA-256 in the browser.
+- **CSP:** the build runs under `style-src 'self'; script-src 'self'` with no exceptions. Zod's JIT (`new Function`) is off, and Cytoscape's injected `<style>` is pre-empted, so the page reports no violations.
+
+### End-to-end tests
+
+`npm run test:e2e` builds the app, serves `dist/` with the exact headers from `nginx.conf`, proxies `/api` to a running API and drives Chromium through: open a case, add a note and a correction, a conflicting edit from a second session (refused), a 150-node graph under the real CSP with timing checks, and the Hebrew layout. axe-core runs with colour contrast on, in light and dark mode.
+
+```bash
+# API on 127.0.0.1:5099 with a bootstrap admin, and a looser sign-in limit for the test run:
+RateLimiting__AuthPermitsPerMinute=200 ASPNETCORE_URLS=http://127.0.0.1:5099 dotnet run --no-launch-profile --project src/ChainTrace.Api
+cd web && E2E_EMAIL=admin@local.test E2E_PASSWORD='…' npm run test:e2e
+```
+
+Not in CI yet (it needs the API and a database). The trace graph in that test is a synthetic 150-node fixture served by Playwright, because recorded Etherscan responses are not available yet; auth and cases use the real API.
 
 ## Security in CI
 

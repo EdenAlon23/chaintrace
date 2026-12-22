@@ -632,7 +632,7 @@
             "name": "direction",
             "in": "query",
             "schema": {
-              "default": 0,
+              "default": "Both",
               "$ref": "#/components/schemas/TransferDirection"
             }
           },
@@ -1190,7 +1190,10 @@
         }
       },
       "CaseStatus": {
-        "type": "integer"
+        "enum": [
+          "Open",
+          "Closed"
+        ]
       },
       "CaseSummaryDto": {
         "required": [
@@ -1346,7 +1349,11 @@
         }
       },
       "EvidenceKind": {
-        "type": "integer"
+        "enum": [
+          "Trace",
+          "Address",
+          "Transaction"
+        ]
       },
       "GraphEdgeDto": {
         "required": [
@@ -1804,10 +1811,18 @@
         }
       },
       "TraceJobStatus": {
-        "type": "integer"
+        "enum": [
+          "Pending",
+          "Running",
+          "Completed",
+          "Failed"
+        ]
       },
       "TraceSeedType": {
-        "type": "integer"
+        "enum": [
+          "Address",
+          "Transaction"
+        ]
       },
       "TransactionDto": {
         "required": [
@@ -1881,13 +1896,25 @@
         }
       },
       "TransactionStatus": {
-        "type": "integer"
+        "enum": [
+          "Success",
+          "Failed",
+          null
+        ]
       },
       "TransferDirection": {
-        "type": "integer"
+        "enum": [
+          "Both",
+          "In",
+          "Out"
+        ]
       },
       "TransferKind": {
-        "type": "integer"
+        "enum": [
+          "Native",
+          "Internal",
+          "Erc20"
+        ]
       },
       "UpdateCaseRequest": {
         "required": [
@@ -1946,7 +1973,10 @@
         }
       },
       "UserRole": {
-        "type": "integer"
+        "enum": [
+          "Investigator",
+          "Admin"
+        ]
       }
     }
   },

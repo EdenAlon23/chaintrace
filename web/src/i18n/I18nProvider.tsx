@@ -31,7 +31,7 @@ export function I18nProvider({ children, language: forced }: { children: ReactNo
       direction: directionOf(language),
       messages: dictionaries[language],
       setLanguage,
-      format: (template, values) => template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match),
+      format: (template, values) => template.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match)),
     }),
     [language, setLanguage],
   )

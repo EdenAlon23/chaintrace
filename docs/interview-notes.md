@@ -172,3 +172,19 @@ The C# domain validates addresses, hashes and amounts, and PostgreSQL enforces t
 - **Amounts with BigInt.** uint256 needs 78 digits; a JavaScript number is exact to about 16. Formatting uses BigInt and never shows a non-zero dust amount as "0".
 
 **Say it.** "A stolen localStorage token is a full session; a memory token plus an HttpOnly cookie means XSS can act while the tab is open but cannot walk away with the credentials."
+
+## 17. Trace graph, case pages and end-to-end tests (day 9)
+
+**What it does.** Start a trace from a lookup, watch it run, explore the fund flow as a graph and a table, pin a trace, address or transaction to a case, keep notes with corrections, and download evidence after checking its hash.
+
+**Decisions worth defending.**
+- **Polling with back-off, not WebSockets.** A trace takes seconds to minutes and has four states. Polling every 1 s, growing to 5 s, is simple, works through any proxy, and stops by itself on Completed, Failed or a missing trace. A push channel would be justified only when many users watch long jobs at once.
+- **Node size by transfer count, not by value.** Adding ETH and USDT needs prices, and a price feed brings in data that is not on the chain and changes over time, which a court report cannot reproduce. Count is exact and log-scaled so a hot wallet does not swallow the screen.
+- **The canvas is a picture; the table is the data.** A canvas has no accessible content. The same transfers are in a keyboard-reachable table, and selecting a row or an edge shows the same details panel. The graph library (≈140 kB gzipped) is code-split and loads only on the trace page.
+- **Optimistic concurrency, visible to the user.** The edit form sends the version it started from as `If-Match`. If a colleague saved first, the server answers 412, nothing is overwritten, and the page shows the colleague's version with a message. The end-to-end test does exactly this with two browser sessions.
+- **Verify evidence in the browser.** The download is hashed with Web Crypto and compared with the hash the case recorded; only a match is offered as a file, named by its hash.
+- **A strict CSP finds real problems.** Running the production build under `script-src 'self'; style-src 'self'` exposed two: zod probes `new Function` (turned off with `jitless`), and Cytoscape injects a `<style>` tag (pre-empted, and the one rule moved into our CSS). The test fails on any `securitypolicyviolation` event.
+- **End-to-end tests found a contract bug unit tests could not.** The API sent enums as names (`"Open"`) but the OpenAPI document said integers, because the document generator reads a different JSON options object. Mocked component tests passed happily against the wrong types; only a browser talking to the real API showed an empty status badge. Fixed on the server, contract regenerated, and the TypeScript types now say `'Open' | 'Closed'`.
+- **Measured, not assumed.** 150 addresses and 300 transfers: first render under 1 s, two frames after pan and zoom ≈20 ms, selecting a transfer ≈150 ms.
+
+**Say it.** "Mocks prove the UI matches my assumptions about the API; an end-to-end test proves the assumptions are true. The first real run found an enum contract mismatch that every unit test had accepted."
