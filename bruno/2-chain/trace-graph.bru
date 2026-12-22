@@ -1,0 +1,11 @@
+meta {
+  name: Trace graph
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/traces/{{traceId}}/graph
+  body: none
+  auth: inherit
+}

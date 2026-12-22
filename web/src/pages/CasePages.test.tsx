@@ -39,6 +39,7 @@ describe('Cases pages', () => {
       .on('POST', /\/cases$/, () => json(caseDto({ title: 'New lead' }), 201))
       .on('GET', /\/cases\/[^/]+$/, caseDto({ title: 'New lead' }))
       .on('GET', /\/notes$/, { items: [], nextCursor: null })
+      .on('GET', /\/reports$/, [])
     const { container } = renderApp('/cases')
 
     expect(await screen.findByRole('link', { name: 'CT-2026-0001' })).toHaveAttribute('href', `/cases/${ID}`)
@@ -60,6 +61,7 @@ describe('Cases pages', () => {
     api
       .on('GET', /\/cases\/[^/]+$/, () => json(reads++ === 0 ? caseDto() : caseDto({ title: 'Renamed by Avi', version: '9' })))
       .on('GET', /\/notes$/, { items: [], nextCursor: null })
+      .on('GET', /\/reports$/, [])
       .on('PATCH', /\/cases\/[^/]+$/, () => json({ title: 'The case was changed by someone else.' }, 412))
     renderApp(`/cases/${ID}`)
 
@@ -101,6 +103,7 @@ describe('Cases pages', () => {
   it('hides note writing on a closed case', async () => {
     const api = await fakeApi().signIn()
     api.on('GET', /\/cases\/[^/]+$/, caseDto({ status: 'Closed' })).on('GET', /\/notes$/, { items: [], nextCursor: null })
+      .on('GET', /\/reports$/, [])
     renderApp(`/cases/${ID}`, 'he')
     expect(await screen.findByText(/התיק סגור/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'הוספת הערה' })).toBeNull()

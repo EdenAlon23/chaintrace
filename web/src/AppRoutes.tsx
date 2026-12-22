@@ -7,6 +7,7 @@ import { LoginPage } from './pages/LoginPage'
 import { LookupPage } from './pages/LookupPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { TracePage } from './pages/TracePage'
+import { VerifyPdfPage } from './pages/VerifyPdfPage'
 
 /** Routes without a router, so tests can mount them in a MemoryRouter at any URL. */
 export function AppRoutes() {
@@ -20,6 +21,7 @@ export function AppRoutes() {
           <Route path="/traces/:id" element={<TracePage />} />
           <Route path="/cases" element={<CasesPage />} />
           <Route path="/cases/:id" element={<CasePage />} />
+          <Route path="/verify" element={<VerifyPdfPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

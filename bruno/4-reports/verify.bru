@@ -1,0 +1,15 @@
+meta {
+  name: Verify report
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/reports/{{reportId}}/verify
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("valid", () => expect(res.body.valid).to.equal(true));
+}

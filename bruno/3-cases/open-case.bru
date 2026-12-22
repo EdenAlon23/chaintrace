@@ -1,0 +1,22 @@
+meta {
+  name: Open case
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/cases
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "title": "Ronin bridge exploit, March 2022",
+    "description": "Public-data walkthrough."
+  }
+}
+
+script:post-response {
+  bru.setVar("caseId", res.body.id);
+}

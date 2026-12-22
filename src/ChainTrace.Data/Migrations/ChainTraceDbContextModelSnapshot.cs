@@ -741,6 +741,79 @@ namespace ChainTrace.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ChainTrace.Core.Reports.CaseReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("case_id");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<byte[]>("DataSha256")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data_sha256");
+
+                    b.Property<DateTimeOffset>("GeneratedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("generated_at");
+
+                    b.Property<Guid>("GeneratedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("generated_by");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("language");
+
+                    b.Property<byte[]>("Pdf")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("pdf");
+
+                    b.Property<byte[]>("PdfSha256")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("pdf_sha256");
+
+                    b.Property<string>("TemplateVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("template_version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reports");
+
+                    b.HasIndex("GeneratedBy")
+                        .HasDatabaseName("ix_reports_generated_by");
+
+                    b.HasIndex("PdfSha256")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reports_pdf_sha256");
+
+                    b.HasIndex("CaseId", "Id")
+                        .HasDatabaseName("ix_reports_case_id_id");
+
+                    b.ToTable("reports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reports_data_sha256", "data_sha256 = sha256(data)");
+
+                            t.HasCheckConstraint("ck_reports_language", "language IN ('en', 'he')");
+
+                            t.HasCheckConstraint("ck_reports_pdf_sha256", "pdf_sha256 = sha256(pdf)");
+                        });
+                });
+
             modelBuilder.Entity("ChainTrace.Core.Tracing.TraceEdge", b =>
                 {
                     b.Property<Guid>("TraceJobId")
@@ -1074,6 +1147,23 @@ namespace ChainTrace.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Reports.CaseReport", b =>
+                {
+                    b.HasOne("ChainTrace.Core.Cases.CaseFile", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reports_cases_case_id");
+
+                    b.HasOne("ChainTrace.Core.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("GeneratedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reports_users_generated_by");
                 });
 
             modelBuilder.Entity("ChainTrace.Core.Tracing.TraceEdge", b =>

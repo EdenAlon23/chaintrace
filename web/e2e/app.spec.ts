@@ -89,6 +89,37 @@ test('case file: open, note, correction, edit, and a refused stale overwrite', a
   await other.context.close()
 })
 
+test('report: issue a Hebrew PDF, download it hash-checked, and verify the file by its hash', async ({ browser }) => {
+  const { page, csp } = await newSignedInPage(browser)
+  await page.getByRole('link', { name: 'Cases' }).click()
+  await page.getByLabel('Title').fill(`E2E report ${Date.now()}`)
+  await page.getByLabel('Description').fill('תיאור בעברית ובאנגלית.')
+  await page.getByRole('button', { name: 'Open case' }).click()
+  await page.getByLabel('New note').fill('Observation to be reported.')
+  await page.getByRole('button', { name: 'Add note' }).click()
+  await expect(page.getByText('Observation to be reported.')).toBeVisible()
+
+  const reports = page.getByRole('region', { name: 'Reports' })
+  await reports.getByLabel('Report language').selectOption('he')
+  await reports.getByRole('button', { name: 'Generate report' }).click()
+  await expect(reports.getByRole('button', { name: 'Download PDF' })).toBeVisible()
+  await reports.getByRole('button', { name: 'Verify' }).click()
+  await expect(reports.getByText(/^Valid:/)).toBeVisible()
+  await expectAccessible(page)
+
+  const [download] = await Promise.all([page.waitForEvent('download'), reports.getByRole('button', { name: 'Download PDF' }).click()])
+  const file = await download.path()
+  expect(download.suggestedFilename()).toMatch(/^chaintrace-report-[0-9a-f]{64}\.pdf$/)
+
+  await page.getByRole('link', { name: 'Verify a PDF' }).click()
+  await page.getByLabel('Report PDF').setInputFiles(file)
+  await expect(page.getByText(/This exact file was issued by ChainTrace/)).toBeVisible()
+  await page.getByRole('button', { name: 'Verify' }).click()
+  await expect(page.getByText(/^Valid:/)).toBeVisible()
+  await expectAccessible(page)
+  expect(csp).toEqual([])
+})
+
 /**
  * SYNTHETIC graph for the renderer and performance check: 150 addresses, 300 transfers, three
  * rings. The trace endpoints are stubbed because recorded Etherscan data is not available here

@@ -6,6 +6,7 @@ public static class AuthConstants
     public const string InvestigatorPolicy = "Investigator";
     public const string AuthRateLimitPolicy = "auth";
     public const string TraceRateLimitPolicy = "traces";
+    public const string ReportRateLimitPolicy = "reports";
 
     /// <summary>__Secure- prefix: browsers only accept the cookie over HTTPS with the Secure flag.</summary>
     public const string RefreshCookieName = "__Secure-ct_refresh";
