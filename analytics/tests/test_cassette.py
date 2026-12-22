@@ -1,4 +1,7 @@
 import asyncio
+import base64
+import gzip
+import json
 from pathlib import Path
 
 import httpx
@@ -85,3 +88,28 @@ def test_unrecorded_request_fails_loudly(tmp_path: Path) -> None:
     path.write_text('{"description": "empty", "interactions": []}', encoding="utf-8")
     with pytest.raises(CassetteMissError):
         run(ReplayTransport(path))
+
+
+def test_recording_a_gzip_response_stores_and_returns_the_decoded_body() -> None:
+    # Etherscan answers with Content-Encoding: gzip. The recorder reads the decoded body, so it
+    # must not pass the gzip header on, or the client would try to decompress plain JSON again.
+    payload = json.dumps({"status": "1", "message": "OK", "result": "42"}).encode()
+
+    def gzipped(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json", "content-encoding": "gzip"},
+            content=gzip.compress(payload),
+        )
+
+    recorder = RecordingTransport(httpx.MockTransport(gzipped))
+
+    async def go() -> httpx.Response:
+        async with httpx.AsyncClient(transport=recorder) as http:
+            params = {"module": "stats", "apikey": "x"}
+            return await http.get("https://api.etherscan.io/v2/api", params=params)
+
+    response = asyncio.run(go())
+    assert response.json()["result"] == "42"
+    assert "content-encoding" not in response.headers
+    assert base64.b64decode(recorder.interactions[0]["bodyB64"]) == payload
