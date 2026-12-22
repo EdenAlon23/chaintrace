@@ -13,6 +13,17 @@
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Fonts travel inside the assembly: the chiseled runtime image has no fonts, and a report
+         must look the same wherever it is rendered. Liberation covers Latin and Hebrew (SIL OFL 1.1). -->
+    <EmbeddedResource Include="Reports\Pdf\Fonts\*.ttf" LogicalName="ChainTrace.Fonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChainTrace.UnitTests" />
   </ItemGroup>
 
   <PropertyGroup>

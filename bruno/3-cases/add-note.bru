@@ -1,0 +1,17 @@
+meta {
+  name: Add note
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/cases/{{caseId}}/notes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "body": "173,600 ETH left the Ronin bridge for the seed address in block 14,442,835."
+  }
+}

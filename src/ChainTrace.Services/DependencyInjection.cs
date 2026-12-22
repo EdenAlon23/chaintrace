@@ -2,6 +2,8 @@ using ChainTrace.Core.Abstractions;
 using ChainTrace.Services.Auth;
 using ChainTrace.Services.Cases;
 using ChainTrace.Services.ChainQueries;
+using ChainTrace.Services.Reports;
+using ChainTrace.Services.Reports.Pdf;
 using ChainTrace.Services.Security;
 using ChainTrace.Services.ChainData;
 using ChainTrace.Services.Tracing;
@@ -27,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<TraceJobProcessor>();
         services.AddScoped<CaseService>();
         services.AddScoped<ChainQueryService>();
+        services.AddScoped<ReportService>();
+        services.AddSingleton<IReportRenderer, QuestPdfReportRenderer>();
 
         services.AddOptions<AnalyticsOptions>().BindConfiguration(AnalyticsOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
         services.AddHttpClient<IChainDataClient, AnalyticsChainDataClient>((provider, client) =>

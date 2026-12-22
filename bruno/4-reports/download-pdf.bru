@@ -1,0 +1,15 @@
+meta {
+  name: Download PDF
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/reports/{{reportId}}/pdf
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("hash header matches the report", () => expect(res.headers["x-content-sha256"]).to.equal(bru.getVar("pdfSha256")));
+}

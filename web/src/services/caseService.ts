@@ -1,5 +1,6 @@
 import type { CaseDto, CaseSummaryDto, EvidenceDto, NoteDto } from '../models'
 import { api, authorizedFetch } from './apiClient'
+import { sha256Hex } from '../utils/sha256'
 import { attempt, fail, type Result } from './result'
 
 type CaseStatusValue = CaseDto['status']
@@ -92,8 +93,7 @@ export async function downloadEvidence(
     const response = await authorizedFetch(new Request(url, { credentials: 'same-origin' }))
     if (!response.ok) return fail(response.status)
     const bytes = await response.arrayBuffer()
-    const digest = await crypto.subtle.digest('SHA-256', bytes)
-    const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+    const hex = await sha256Hex(bytes)
     return { ok: true, value: { blob: new Blob([bytes], { type: 'application/json' }), verified: hex === evidence.contentSha256 } }
   })
 }

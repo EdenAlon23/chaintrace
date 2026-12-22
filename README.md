@@ -140,11 +140,12 @@ React + strict TypeScript, Hebrew (RTL) and English. Folders: `components/` (reu
 - **Accessibility:** labelled fields with errors tied by `aria-describedby`, a skip link, visible focus, 44px touch targets. Tests run axe-core on each page in both languages.
 - **Trace view:** `/traces/:id` polls the job (1 s, backing off to 5 s) until it completes, then draws the graph with Cytoscape: concentric rings by hop, node size by log2 of the transfer count (not value: ETH and tokens cannot be added up without prices), edges labelled with amount and asset. The graph library is code-split and loads only on this page. A table of every transfer sits next to the canvas, so keyboard and screen-reader users get the same data.
 - **Case pages:** `/cases` lists and opens cases; `/cases/:id` edits with `If-Match` (a stale edit is refused and the latest version is shown), adds notes and corrections (originals never change), and downloads evidence after checking its SHA-256 in the browser.
+- **Reports:** each case page issues a PDF report in Hebrew or English, lists issued reports, downloads a PDF only after its SHA-256 matches, and runs verify check by check. `/verify` takes a PDF someone handed you, hashes it in the browser and asks only by hash whether ChainTrace issued it.
 - **CSP:** the build runs under `style-src 'self'; script-src 'self'` with no exceptions. Zod's JIT (`new Function`) is off, and Cytoscape's injected `<style>` is pre-empted, so the page reports no violations.
 
 ### End-to-end tests
 
-`npm run test:e2e` builds the app, serves `dist/` with the exact headers from `nginx.conf`, proxies `/api` to a running API and drives Chromium through: open a case, add a note and a correction, a conflicting edit from a second session (refused), a 150-node graph under the real CSP with timing checks, and the Hebrew layout. axe-core runs with colour contrast on, in light and dark mode.
+`npm run test:e2e` builds the app, serves `dist/` with the exact headers from `nginx.conf`, proxies `/api` to a running API and drives Chromium through: open a case, add a note and a correction, a conflicting edit from a second session (refused), issue a Hebrew report, download it and verify the downloaded file on `/verify`, a 150-node graph under the real CSP with timing checks, and the Hebrew layout. axe-core runs with colour contrast on, in light and dark mode.
 
 ```bash
 # API on 127.0.0.1:5099 with a bootstrap admin, and a looser sign-in limit for the test run:
@@ -152,7 +153,19 @@ RateLimiting__AuthPermitsPerMinute=200 ASPNETCORE_URLS=http://127.0.0.1:5099 dot
 cd web && E2E_EMAIL=admin@local.test E2E_PASSWORD='…' npm run test:e2e
 ```
 
+The API database must be migrated first (`dotnet ef database update --project src/ChainTrace.Data`). If Playwright's own browser is missing, point it at an installed Chromium with `PLAYWRIGHT_CHROMIUM_PATH`.
+
 Not in CI yet (it needs the API and a database). The trace graph in that test is a synthetic 150-node fixture served by Playwright, because recorded Etherscan responses are not available yet; auth and cases use the real API.
+
+## Reports
+
+`POST /api/v1/cases/{id}/reports {"language": "he" | "en"}` issues a court-style PDF: case header, scope and method, notes with corrections, each evidence item with its hash (trace graph, transfer table, address totals, transaction details), the source responses it cites, chain of custody, and how to verify. Reports are append-only, and the database checks both hashes.
+
+- **Deterministic.** The PDF is drawn from canonical report data (`GET /reports/{id}/data`). Fonts are embedded (Liberation, SIL OFL), system fonts are off and the PDF dates are the issue time, so the same data gives the same bytes.
+- **Verifiable.** `POST /reports/{id}/verify` checks the stored data and PDF hashes, re-renders the PDF, and rebuilds the data from today's notes, evidence and sources, naming anything that changed. `GET /reports/by-pdf-hash/{sha256}` answers "did we issue this file?".
+- **Licence.** QuestPDF Community covers this project. A government deployment needs a paid licence ([ADR 0006](docs/adr/0006-deterministic-pdf-reports.md)).
+
+Try the whole flow with the [Bruno](https://www.usebruno.com/) collection in `bruno/` (put the password in `bruno/.env`, which git ignores).
 
 ## Security in CI
 
@@ -160,4 +173,7 @@ Every pull request runs build and tests for all three services, CodeQL (C#, Pyth
 
 ## Docs
 
+- [Architecture](docs/architecture.md): components, flows and integrity layers.
+- [Threat model](docs/threat-model.md): STRIDE per element, ASVS L2 status, and the threat that worries us most.
+- [Architecture decisions](docs/adr/README.md): what we chose, what we rejected, and the cost.
 - [Interview notes](docs/interview-notes.md): concepts behind the project, kept up to date as features land.

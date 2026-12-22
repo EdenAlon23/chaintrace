@@ -23,6 +23,8 @@ export type CaseDto = Schemas['CaseDto']
 export type CaseSummaryDto = Schemas['CaseSummaryDto']
 export type NoteDto = Schemas['NoteDto']
 export type EvidenceDto = Schemas['EvidenceDto']
+export type ReportDto = Schemas['ReportDto']
+export type ReportVerificationDto = Schemas['ReportVerificationDto']
 
 /** RFC 9457 problem details, as every API error is reported. */
 export interface ProblemDetails {

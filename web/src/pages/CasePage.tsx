@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert } from '../components/Alert'
+import { CaseReports } from '../components/CaseReports'
 import { FormField } from '../components/FormField'
 import { HexValue } from '../components/HexValue'
 import { SelectField } from '../components/SelectField'
@@ -70,6 +71,7 @@ export function CasePage() {
       {item.status === CaseStatus.Closed ? <Alert tone="info">{messages.caseFile.closed}</Alert> : null}
       <Notes caseId={item.id} open={item.status === CaseStatus.Open} />
       <Evidence caseId={item.id} evidence={item.evidence} />
+      <CaseReports caseId={item.id} />
     </article>
   )
 }

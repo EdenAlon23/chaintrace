@@ -1,0 +1,26 @@
+meta {
+  name: Start trace
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/traces
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "seed": "{{seed}}",
+    "maxDepth": 2
+  }
+}
+
+script:post-response {
+  bru.setVar("traceId", res.body.id);
+}
+
+tests {
+  test("queued", () => expect(res.status).to.equal(202));
+}

@@ -72,6 +72,17 @@ public static class AuthenticationSetup
                         Window = TimeSpan.FromHours(1),
                         QueueLimit = 0,
                     }));
+
+            // Rendering a PDF costs CPU and stores a few hundred kB for good (reports are append-only).
+            limiter.AddPolicy(AuthConstants.ReportRateLimitPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = configuration.GetValue("RateLimiting:ReportsPerHour", 60),
+                        Window = TimeSpan.FromHours(1),
+                        QueueLimit = 0,
+                    }));
         });
 
         return services;

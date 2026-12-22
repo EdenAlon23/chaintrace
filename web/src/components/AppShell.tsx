@@ -22,6 +22,7 @@ export function AppShell() {
             <nav aria-label={messages.nav.mainLabel} className="main-nav">
               <NavLink to="/lookup">{messages.nav.lookup}</NavLink>
               <NavLink to="/cases">{messages.nav.cases}</NavLink>
+              <NavLink to="/verify">{messages.nav.verify}</NavLink>
             </nav>
           ) : null}
           <div className="top-bar-actions">

@@ -3,6 +3,7 @@ using ChainTrace.Core.ChainData;
 using ChainTrace.Core.Chains;
 using ChainTrace.Core.Evidence;
 using ChainTrace.Core.Identity;
+using ChainTrace.Core.Reports;
 using ChainTrace.Core.Tracing;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +30,7 @@ public sealed class ChainTraceDbContext(DbContextOptions<ChainTraceDbContext> op
     public DbSet<CaseFile> Cases => Set<CaseFile>();
     public DbSet<CaseNote> CaseNotes => Set<CaseNote>();
     public DbSet<CaseEvidence> CaseEvidence => Set<CaseEvidence>();
+    public DbSet<CaseReport> Reports => Set<CaseReport>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

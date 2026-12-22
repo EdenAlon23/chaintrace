@@ -1,0 +1,11 @@
+meta {
+  name: Find report by PDF hash
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/reports/by-pdf-hash/{{pdfSha256}}
+  body: none
+  auth: inherit
+}

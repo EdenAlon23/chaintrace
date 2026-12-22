@@ -1,0 +1,19 @@
+meta {
+  name: Pin trace as evidence
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/cases/{{caseId}}/evidence
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "kind": "Trace",
+    "reference": "{{traceId}}",
+    "label": "2-hop trace from the seed"
+  }
+}

@@ -188,3 +188,20 @@ The C# domain validates addresses, hashes and amounts, and PostgreSQL enforces t
 - **Measured, not assumed.** 150 addresses and 300 transfers: first render under 1 s, two frames after pan and zoom ≈20 ms, selecting a transfer ≈150 ms.
 
 **Say it.** "Mocks prove the UI matches my assumptions about the API; an end-to-end test proves the assumptions are true. The first real run found an enum contract mismatch that every unit test had accepted."
+
+## 18. Court reports, verification and the threat model (day 10)
+
+**What it does.** From a case, issue a PDF report in Hebrew or English. Anyone can later check that a PDF is exactly the one issued, and that the case records behind it have not changed since.
+
+**Decisions worth defending.**
+- **Two hashes, not one.** The PDF's SHA-256 answers "is this our file?". The hash of the canonical *data* the PDF was drawn from answers "does it still match the records?". A PDF hash alone cannot show which fact changed; the data can be rebuilt from today's records and compared field by field.
+- **Deterministic rendering is a feature, not an accident.** Embedded fonts (no system fonts, which differ per machine), fixed PDF dates (the issue time, not "now"), and a stored template version. The same data gives the same bytes, so "re-render and compare" is a real check. Tested in both languages.
+- **Detection when prevention runs out.** Triggers stop the application from editing evidence, but a database admin can switch them off. The integration test does exactly that: disables the trigger, changes one transfer amount from 42 to 4200, and verify answers "not valid" and names the evidence item. Honest wording matters: this is *detected*, not *prevented*.
+- **The file never leaves the browser.** "Verify a PDF" hashes the upload with Web Crypto and sends only the 64-character hash. A defence lawyer's copy is checked without the server ever seeing it.
+- **Bidi is a correctness issue.** A Hebrew report printed "09:00:00 2026-12-01" until dates were wrapped in Unicode left-to-right isolates. In a court document a reversed date or amount is a wrong fact, not a style problem. Free text uses first-strong isolates so an English note keeps its full stop at the end.
+- **Read the licence.** QuestPDF's Community licence excludes government agencies since July 2026. Fine for a portfolio; a police deployment needs a paid licence or another renderer behind the same interface. Recorded in ADR 0006.
+- **STRIDE as a table, not an essay.** Each row: threat, what stops it today, what is still open. It made two gaps visible and one got fixed on the spot (a rate limit on report generation).
+
+**Real data.** The first recorded Etherscan responses (the Ronin bridge exploiter, March 2022) now run in the tests: 173,600 ETH and 25.5M USDC out of the bridge, exact to the wei. Recording them also found a bug: the recorder decompressed gzip and then passed the gzip header on.
+
+**Say it.** "Which threat in your own tool worries you most?" — "An insider with database rights. My controls detect a rewrite and name the record, and a test proves it; they don't prevent it. The next step is a hash-chained audit log whose head is kept outside the database."

@@ -1,0 +1,15 @@
+docs {
+  # ChainTrace API
+
+  Run "1-auth / Login" first: it stores the access token in {{accessToken}} for the rest.
+  The password is read from the process environment (BRUNO_PASSWORD), never saved in the repo.
+  Requests run in order through the demo: lookup, trace, case, report, verify.
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
