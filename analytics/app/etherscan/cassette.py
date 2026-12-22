@@ -19,6 +19,10 @@ from app.evidence.canonical import canonical_bytes
 
 SECRET_PARAMS = frozenset({"apikey"})
 
+# aread() has already undone these, so they no longer describe the body we pass on.
+# Keeping content-encoding makes httpx decompress the body a second time and fail.
+_DECODED_AWAY = frozenset({"content-encoding", "content-length", "transfer-encoding"})
+
 
 def request_key(request: httpx.Request) -> str:
     params = {k: v for k, v in request.url.params.items() if k not in SECRET_PARAMS}
@@ -73,7 +77,8 @@ class RecordingTransport(httpx.AsyncBaseTransport):
                 "bodyB64": base64.b64encode(body).decode("ascii"),
             }
         )
-        return httpx.Response(response.status_code, headers=response.headers, content=body, request=request)
+        headers = [(k, v) for k, v in response.headers.multi_items() if k.lower() not in _DECODED_AWAY]
+        return httpx.Response(response.status_code, headers=headers, content=body, request=request)
 
     def save(self, path: Path, description: str) -> None:
         document = {
