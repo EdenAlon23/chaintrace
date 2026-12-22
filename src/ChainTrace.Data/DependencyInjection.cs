@@ -23,6 +23,8 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IChainDataStore, ChainDataStore>();
         services.AddScoped<ITraceRepository, TraceRepository>();
+        services.AddScoped<ICaseRepository, CaseRepository>();
+        services.AddScoped<IChainQueryRepository, ChainQueryRepository>();
         return services;
     }
 

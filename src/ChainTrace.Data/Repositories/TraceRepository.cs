@@ -1,7 +1,4 @@
-using System.Numerics;
 using ChainTrace.Core.Abstractions;
-using ChainTrace.Core.ChainData;
-using ChainTrace.Core.Primitives;
 using ChainTrace.Core.Tracing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -101,44 +98,13 @@ internal sealed class TraceRepository(ChainTraceDbContext context) : ITraceRepos
             .ConfigureAwait(false);
 
         var rows = await context.Database
-            .SqlQuery<EdgeRow>(
-                $"""
-                 SELECT t.id AS transfer_id, f.address AS from_address, d.address AS to_address, t.kind, t.position,
-                        x.tx_hash, x.block_number, t.block_time, c.address AS token_contract, s.symbol, s.decimals,
-                        t.amount_raw,
-                        ARRAY(SELECT ts.snapshot_id FROM transfer_sources ts WHERE ts.transfer_id = t.id ORDER BY ts.snapshot_id) AS evidence
-                 FROM trace_edges e
-                 JOIN transfers t ON t.id = e.transfer_id
-                 JOIN transactions x ON x.id = t.transaction_id
-                 JOIN addresses f ON f.id = t.from_address_id
-                 JOIN addresses d ON d.id = t.to_address_id
-                 JOIN assets s ON s.id = t.asset_id
-                 LEFT JOIN addresses c ON c.id = s.contract_address_id
-                 WHERE e.trace_job_id = {traceJobId}
-                 ORDER BY t.block_time, x.tx_hash, t.kind, t.position
-                 """)
+            .SqlQueryRaw<EdgeRow>(
+                EdgeQueries.Select + "JOIN trace_edges e ON e.transfer_id = t.id WHERE e.trace_job_id = @job" + EdgeQueries.ChronologicalOrder,
+                new NpgsqlParameter("job", traceJobId))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var edges = rows.Select(r => new TraceGraphEdge(
-                r.TransferId, r.FromAddress, r.ToAddress, Enum.Parse<TransferKind>(r.Kind), r.Position, r.TxHash, r.BlockNumber,
-                r.BlockTime, r.TokenContract, r.Symbol, r.Decimals is { } d ? (byte)d : null, Uint256.From(r.AmountRaw), r.Evidence))
-            .ToList();
+        var edges = rows.Select(r => r.ToEdge()).ToList();
         return new TraceGraph(nodes, edges);
     }
-
-    private sealed record EdgeRow(
-        long TransferId,
-        string FromAddress,
-        string ToAddress,
-        string Kind,
-        string Position,
-        string TxHash,
-        long BlockNumber,
-        DateTimeOffset BlockTime,
-        string? TokenContract,
-        string? Symbol,
-        short? Decimals,
-        BigInteger AmountRaw,
-        Guid[] Evidence);
 }

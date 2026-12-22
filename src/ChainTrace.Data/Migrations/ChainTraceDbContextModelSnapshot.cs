@@ -23,6 +23,202 @@ namespace ChainTrace.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("case_number_seq");
+
+            modelBuilder.Entity("ChainTrace.Core.Cases.CaseEvidence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<Guid>("AddedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by");
+
+                    b.Property<long?>("AddressId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("address_id");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("case_id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.Property<byte[]>("ContentSha256")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content_sha256");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("label");
+
+                    b.Property<Guid?>("TraceJobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trace_job_id");
+
+                    b.Property<long?>("TransactionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("transaction_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_case_evidence");
+
+                    b.HasIndex("AddedBy")
+                        .HasDatabaseName("ix_case_evidence_added_by");
+
+                    b.HasIndex("AddressId")
+                        .HasDatabaseName("ix_case_evidence_address_id");
+
+                    b.HasIndex("TraceJobId")
+                        .HasDatabaseName("ix_case_evidence_trace_job_id");
+
+                    b.HasIndex("TransactionId")
+                        .HasDatabaseName("ix_case_evidence_transaction_id");
+
+                    b.HasIndex("CaseId", "Id")
+                        .HasDatabaseName("ix_case_evidence_case_id_id");
+
+                    b.ToTable("case_evidence", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_case_evidence_content_sha256", "content_sha256 = sha256(content)");
+
+                            t.HasCheckConstraint("ck_case_evidence_label", "length(label) > 0");
+
+                            t.HasCheckConstraint("ck_case_evidence_reference", "(kind = 'Trace' AND trace_job_id IS NOT NULL AND address_id IS NULL AND transaction_id IS NULL) OR (kind = 'Address' AND trace_job_id IS NULL AND address_id IS NOT NULL AND transaction_id IS NULL) OR (kind = 'Transaction' AND trace_job_id IS NULL AND address_id IS NULL AND transaction_id IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Cases.CaseFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("case_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cases");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cases_case_number");
+
+                    b.HasIndex("CreatedBy", "Id")
+                        .HasDatabaseName("ix_cases_created_by_id");
+
+                    b.ToTable("cases", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cases_number_format", "case_number ~ '^CT-[0-9]{4}-[0-9]{4,}$'");
+
+                            t.HasCheckConstraint("ck_cases_status", "status IN ('Open', 'Closed')");
+
+                            t.HasCheckConstraint("ck_cases_title", "length(title) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Cases.CaseNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
+                        .HasColumnName("body");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("case_id");
+
+                    b.Property<Guid?>("CorrectsNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("corrects_note_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_case_notes");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_case_notes_author_id");
+
+                    b.HasIndex("CorrectsNoteId")
+                        .HasDatabaseName("ix_case_notes_corrects_note_id");
+
+                    b.HasIndex("CaseId", "Id")
+                        .HasDatabaseName("ix_case_notes_case_id_id");
+
+                    b.ToTable("case_notes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_case_notes_body", "length(body) > 0");
+                        });
+                });
+
             modelBuilder.Entity("ChainTrace.Core.ChainData.Address", b =>
                 {
                     b.Property<long>("Id")
@@ -698,6 +894,74 @@ namespace ChainTrace.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_trace_nodes_depth", "depth >= 0");
                         });
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Cases.CaseEvidence", b =>
+                {
+                    b.HasOne("ChainTrace.Core.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("AddedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_case_evidence_users_added_by");
+
+                    b.HasOne("ChainTrace.Core.ChainData.Address", null)
+                        .WithMany()
+                        .HasForeignKey("AddressId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_case_evidence_addresses_address_id");
+
+                    b.HasOne("ChainTrace.Core.Cases.CaseFile", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_case_evidence_cases_case_id");
+
+                    b.HasOne("ChainTrace.Core.Tracing.TraceJob", null)
+                        .WithMany()
+                        .HasForeignKey("TraceJobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_case_evidence_trace_jobs_trace_job_id");
+
+                    b.HasOne("ChainTrace.Core.ChainData.ChainTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_case_evidence_transactions_transaction_id");
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Cases.CaseFile", b =>
+                {
+                    b.HasOne("ChainTrace.Core.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cases_users_created_by");
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Cases.CaseNote", b =>
+                {
+                    b.HasOne("ChainTrace.Core.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_case_notes_users_author_id");
+
+                    b.HasOne("ChainTrace.Core.Cases.CaseFile", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_case_notes_cases_case_id");
+
+                    b.HasOne("ChainTrace.Core.Cases.CaseNote", null)
+                        .WithMany()
+                        .HasForeignKey("CorrectsNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_case_notes_case_notes_corrects_note_id");
                 });
 
             modelBuilder.Entity("ChainTrace.Core.ChainData.Address", b =>

@@ -1,3 +1,4 @@
+using ChainTrace.Core.Cases;
 using ChainTrace.Core.ChainData;
 using ChainTrace.Core.Chains;
 using ChainTrace.Core.Evidence;
@@ -25,10 +26,14 @@ public sealed class ChainTraceDbContext(DbContextOptions<ChainTraceDbContext> op
     public DbSet<TraceJob> TraceJobs => Set<TraceJob>();
     public DbSet<TraceNode> TraceNodes => Set<TraceNode>();
     public DbSet<TraceEdge> TraceEdges => Set<TraceEdge>();
+    public DbSet<CaseFile> Cases => Set<CaseFile>();
+    public DbSet<CaseNote> CaseNotes => Set<CaseNote>();
+    public DbSet<CaseEvidence> CaseEvidence => Set<CaseEvidence>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.HasSequence<long>(Configurations.CaseFileConfiguration.NumberSequence);
         modelBuilder.ApplyConfigurationsFromAssembly(AssemblyReference.Assembly);
     }
 }

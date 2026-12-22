@@ -30,7 +30,7 @@ if (builder.Configuration.GetValue("Tracing:WorkerEnabled", true))
     builder.Services.AddHostedService<TraceWorker>();
 }
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(mvc => mvc.Filters.Add<ChainTrace.Api.Infrastructure.DomainExceptionFilter>())
     .AddJsonOptions(json => json.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
