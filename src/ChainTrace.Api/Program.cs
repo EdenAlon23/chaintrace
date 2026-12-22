@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using ChainTrace.Api.Auth;
 using ChainTrace.Api.Infrastructure;
+using ChainTrace.Api.Workers;
 using ChainTrace.Data;
 using ChainTrace.Services;
 using ChainTrace.Services.Users;
@@ -23,6 +24,11 @@ builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy =>
         .WithMethods("GET", "POST", "PATCH", "DELETE")
         .WithHeaders("Authorization", "Content-Type", AuthConstants.CsrfHeaderName, "If-Match")
         .AllowCredentials()));
+
+if (builder.Configuration.GetValue("Tracing:WorkerEnabled", true))
+{
+    builder.Services.AddHostedService<TraceWorker>();
+}
 
 builder.Services.AddControllers()
     .AddJsonOptions(json => json.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

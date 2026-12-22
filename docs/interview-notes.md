@@ -126,3 +126,18 @@ The C# domain validates addresses, hashes and amounts, and PostgreSQL enforces t
 - **Secrets in URLs.** Etherscan takes the key only as a query parameter, so any logged URL or exception text leaks it. The client never logs URLs, never chains transport exceptions, and strips the key from every stored request.
 
 **Say it.** "The raw hash proves what I received; the canonical hash proves what I analysed. If someone re-collects the same history, the canonical hash must match mine."
+
+## 14. The trace pipeline (day 6)
+
+**What it does.** An investigator asks for a 2-hop trace from an address or a transaction. The API stores a job and answers 202; a worker collects each address's history through the analytics service, stores it with its evidence, and builds the graph.
+
+**Decisions worth defending.**
+- **A Postgres job table, not a message broker.** `SELECT ... FOR UPDATE SKIP LOCKED` lets many workers each take a different row without blocking each other. A lease (`locked_until`) handles crashes: a dead worker's job becomes claimable again. One fewer service to run and secure, and the job and its results commit in the same database.
+- **At-least-once means idempotent.** A job can run twice (lease expired mid-run). So every write is `INSERT ... ON CONFLICT`, keyed by the transfer's natural identity (transaction, kind, position), and all of a batch goes in one transaction. Inputs are sorted so concurrent batches take row locks in the same order and cannot deadlock.
+- **Conflicts are refused, not overwritten.** If the same transfer comes back with a different amount, something is wrong (a reorg, a bug, tampering). Silently overwriting would destroy the earlier evidence. The batch fails and is retried; the old record stays.
+- **Bounded fan-out, honestly reported.** A big exchange wallet has millions of counterparties. Expanding all of them is impossible on a free API, so the top 25 by transfer count are expanded and the graph is flagged partial. A deterministic ranking (count, recency, then address) means the same data always gives the same graph, which a court report needs.
+- **404, not 403, for someone else's trace.** 403 would confirm that the id exists. Ids are random GUIDs, and the answer gives nothing away.
+- **Retry the transient, stop on the permanent.** An unavailable upstream is retried up to 3 times; an unknown transaction hash will never succeed, so it fails at once.
+- **Testing concurrency for real.** A test starts several workers claiming at once on a real PostgreSQL and checks that exactly one gets the job. In-memory databases cannot test locking.
+
+**Say it.** "Every edge in the graph is one transfer, and every transfer points at the raw response it was read from and that response's hash. Run the trace again and you get the same rows plus a second, independent piece of evidence."

@@ -84,7 +84,7 @@ namespace ChainTrace.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("contract_address_id");
 
-                    b.Property<byte>("Decimals")
+                    b.Property<byte?>("Decimals")
                         .HasColumnType("smallint")
                         .HasColumnName("decimals");
 
@@ -93,7 +93,6 @@ namespace ChainTrace.Data.Migrations
                         .HasColumnName("is_native");
 
                     b.Property<string>("Symbol")
-                        .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("symbol");
@@ -116,6 +115,8 @@ namespace ChainTrace.Data.Migrations
                     b.ToTable("assets", null, t =>
                         {
                             t.HasCheckConstraint("ck_assets_decimals", "decimals <= 36");
+
+                            t.HasCheckConstraint("ck_assets_native_has_metadata", "NOT is_native OR (symbol IS NOT NULL AND decimals IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_assets_native_has_no_contract", "is_native = (contract_address_id IS NULL)");
                         });
@@ -152,11 +153,11 @@ namespace ChainTrace.Data.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("chain_id");
 
-                    b.Property<BigInteger>("FeeWei")
+                    b.Property<BigInteger?>("FeeWei")
                         .HasColumnType("numeric(78,0)")
                         .HasColumnName("fee_wei");
 
-                    b.Property<long>("FromAddressId")
+                    b.Property<long?>("FromAddressId")
                         .HasColumnType("bigint")
                         .HasColumnName("from_address_id");
 
@@ -167,7 +168,6 @@ namespace ChainTrace.Data.Migrations
                         .HasColumnName("tx_hash");
 
                     b.Property<string>("Status")
-                        .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("status");
@@ -176,7 +176,7 @@ namespace ChainTrace.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("to_address_id");
 
-                    b.Property<BigInteger>("ValueWei")
+                    b.Property<BigInteger?>("ValueWei")
                         .HasColumnType("numeric(78,0)")
                         .HasColumnName("value_wei");
 
@@ -199,6 +199,8 @@ namespace ChainTrace.Data.Migrations
                     b.ToTable("transactions", null, t =>
                         {
                             t.HasCheckConstraint("ck_transactions_block_number", "block_number >= 0");
+
+                            t.HasCheckConstraint("ck_transactions_details_all_or_none", "(from_address_id IS NULL AND value_wei IS NULL AND fee_wei IS NULL AND status IS NULL) OR (from_address_id IS NOT NULL AND value_wei IS NOT NULL AND fee_wei IS NOT NULL AND status IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_transactions_eth_hash_format", "chain_id <> 1 OR tx_hash ~ '^0x[0-9a-f]{64}$'");
 
@@ -239,9 +241,11 @@ namespace ChainTrace.Data.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("kind");
 
-                    b.Property<int>("Ordinal")
-                        .HasColumnType("integer")
-                        .HasColumnName("ordinal");
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("position");
 
                     b.Property<long>("ToAddressId")
                         .HasColumnType("bigint")
@@ -263,15 +267,15 @@ namespace ChainTrace.Data.Migrations
                     b.HasIndex("ToAddressId", "BlockTime")
                         .HasDatabaseName("ix_transfers_to_address_id_block_time");
 
-                    b.HasIndex("TransactionId", "Kind", "Ordinal")
+                    b.HasIndex("TransactionId", "Kind", "Position")
                         .IsUnique()
-                        .HasDatabaseName("ix_transfers_transaction_id_kind_ordinal");
+                        .HasDatabaseName("ix_transfers_transaction_id_kind_position");
 
                     b.ToTable("transfers", null, t =>
                         {
                             t.HasCheckConstraint("ck_transfers_amount_raw", "amount_raw >= 0 AND amount_raw < 115792089237316195423570985008687907853269984665640564039457584007913129639936");
 
-                            t.HasCheckConstraint("ck_transfers_ordinal", "ordinal >= 0");
+                            t.HasCheckConstraint("ck_transfers_position", "position ~ '^(native|log:[0-9]+|trace:[0-9]+(_[0-9]+)*)$'");
                         });
                 });
 
@@ -541,6 +545,161 @@ namespace ChainTrace.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ChainTrace.Core.Tracing.TraceEdge", b =>
+                {
+                    b.Property<Guid>("TraceJobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trace_job_id");
+
+                    b.Property<long>("TransferId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("transfer_id");
+
+                    b.HasKey("TraceJobId", "TransferId")
+                        .HasName("pk_trace_edges");
+
+                    b.HasIndex("TransferId")
+                        .HasDatabaseName("ix_trace_edges_transfer_id");
+
+                    b.ToTable("trace_edges", (string)null);
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Tracing.TraceJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AddressesExpanded")
+                        .HasColumnType("integer")
+                        .HasColumnName("addresses_expanded");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<short>("ChainId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("chain_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error");
+
+                    b.Property<int>("FanoutCap")
+                        .HasColumnType("integer")
+                        .HasColumnName("fanout_cap");
+
+                    b.Property<long?>("FromBlock")
+                        .HasColumnType("bigint")
+                        .HasColumnName("from_block");
+
+                    b.Property<bool>("IsPartial")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_partial");
+
+                    b.Property<DateTimeOffset?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_until");
+
+                    b.Property<int>("MaxDepth")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_depth");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<string>("SeedType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("seed_type");
+
+                    b.Property<string>("SeedValue")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("seed_value");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<long?>("ToBlock")
+                        .HasColumnType("bigint")
+                        .HasColumnName("to_block");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trace_jobs");
+
+                    b.HasIndex("ChainId")
+                        .HasDatabaseName("ix_trace_jobs_chain_id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_trace_jobs_claimable")
+                        .HasFilter("status IN ('Pending', 'Running')");
+
+                    b.HasIndex("RequestedBy", "CreatedAt")
+                        .HasDatabaseName("ix_trace_jobs_requested_by_created_at");
+
+                    b.ToTable("trace_jobs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_trace_jobs_block_range", "from_block IS NULL OR to_block IS NULL OR from_block <= to_block");
+
+                            t.HasCheckConstraint("ck_trace_jobs_fanout_cap", "fanout_cap BETWEEN 1 AND 25");
+
+                            t.HasCheckConstraint("ck_trace_jobs_max_depth", "max_depth BETWEEN 1 AND 2");
+                        });
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Tracing.TraceNode", b =>
+                {
+                    b.Property<Guid>("TraceJobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trace_job_id");
+
+                    b.Property<long>("AddressId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("address_id");
+
+                    b.Property<int>("Depth")
+                        .HasColumnType("integer")
+                        .HasColumnName("depth");
+
+                    b.HasKey("TraceJobId", "AddressId")
+                        .HasName("pk_trace_nodes");
+
+                    b.HasIndex("AddressId")
+                        .HasDatabaseName("ix_trace_nodes_address_id");
+
+                    b.ToTable("trace_nodes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_trace_nodes_depth", "depth >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ChainTrace.Core.ChainData.Address", b =>
                 {
                     b.HasOne("ChainTrace.Core.Chains.Chain", null)
@@ -580,7 +739,6 @@ namespace ChainTrace.Data.Migrations
                         .WithMany()
                         .HasForeignKey("FromAddressId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_transactions_addresses_from_address_id");
 
                     b.HasOne("ChainTrace.Core.ChainData.Address", null)
@@ -652,6 +810,57 @@ namespace ChainTrace.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Tracing.TraceEdge", b =>
+                {
+                    b.HasOne("ChainTrace.Core.Tracing.TraceJob", null)
+                        .WithMany()
+                        .HasForeignKey("TraceJobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trace_edges_trace_jobs_trace_job_id");
+
+                    b.HasOne("ChainTrace.Core.ChainData.Transfer", null)
+                        .WithMany()
+                        .HasForeignKey("TransferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_trace_edges_transfers_transfer_id");
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Tracing.TraceJob", b =>
+                {
+                    b.HasOne("ChainTrace.Core.Chains.Chain", null)
+                        .WithMany()
+                        .HasForeignKey("ChainId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_trace_jobs_chains_chain_id");
+
+                    b.HasOne("ChainTrace.Core.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_trace_jobs_users_requested_by");
+                });
+
+            modelBuilder.Entity("ChainTrace.Core.Tracing.TraceNode", b =>
+                {
+                    b.HasOne("ChainTrace.Core.ChainData.Address", null)
+                        .WithMany()
+                        .HasForeignKey("AddressId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_trace_nodes_addresses_address_id");
+
+                    b.HasOne("ChainTrace.Core.Tracing.TraceJob", null)
+                        .WithMany()
+                        .HasForeignKey("TraceJobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trace_nodes_trace_jobs_trace_job_id");
                 });
 #pragma warning restore 612, 618
         }

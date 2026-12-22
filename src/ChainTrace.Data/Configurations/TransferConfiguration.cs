@@ -11,16 +11,17 @@ internal sealed class TransferConfiguration : IEntityTypeConfiguration<Transfer>
         builder.ToTable("transfers", table =>
         {
             table.HasCheckConstraint("ck_transfers_amount_raw", Conversions.Uint256Check("amount_raw"));
-            table.HasCheckConstraint("ck_transfers_ordinal", "ordinal >= 0");
+            table.HasCheckConstraint("ck_transfers_position", $"position ~ '{TransferPosition.SqlPattern}'");
         });
 
         builder.HasKey(transfer => transfer.Id);
         builder.Property(transfer => transfer.Id).UseIdentityAlwaysColumn();
         builder.Property(transfer => transfer.Kind).HasConversion<string>().HasMaxLength(16);
         builder.Property(transfer => transfer.AmountRaw).AsUint256();
+        builder.Property(transfer => transfer.Position).HasMaxLength(TransferPosition.MaxLength);
 
         // Idempotent ingestion: re-fetching the same transaction cannot create a duplicate edge.
-        builder.HasIndex(transfer => new { transfer.TransactionId, transfer.Kind, transfer.Ordinal }).IsUnique();
+        builder.HasIndex(transfer => new { transfer.TransactionId, transfer.Kind, transfer.Position }).IsUnique();
 
         // The two graph-walk indexes: "money out of X in a window" and "money into X in a window".
         builder.HasIndex(transfer => new { transfer.FromAddressId, transfer.BlockTime });

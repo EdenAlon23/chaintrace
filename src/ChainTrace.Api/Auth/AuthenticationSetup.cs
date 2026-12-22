@@ -60,6 +60,18 @@ public static class AuthenticationSetup
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0,
                     }));
+
+            // Each trace spends shared Etherscan quota (100,000 calls a day on the free tier), so one
+            // user, even a legitimate one with a script gone wrong, cannot queue hundreds of them.
+            limiter.AddPolicy(AuthConstants.TraceRateLimitPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = configuration.GetValue("RateLimiting:TracesPerHour", 30),
+                        Window = TimeSpan.FromHours(1),
+                        QueueLimit = 0,
+                    }));
         });
 
         return services;

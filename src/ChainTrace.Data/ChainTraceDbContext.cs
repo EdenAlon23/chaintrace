@@ -2,6 +2,7 @@ using ChainTrace.Core.ChainData;
 using ChainTrace.Core.Chains;
 using ChainTrace.Core.Evidence;
 using ChainTrace.Core.Identity;
+using ChainTrace.Core.Tracing;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChainTrace.Data;
@@ -21,6 +22,9 @@ public sealed class ChainTraceDbContext(DbContextOptions<ChainTraceDbContext> op
     public DbSet<TransferSource> TransferSources => Set<TransferSource>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<TraceJob> TraceJobs => Set<TraceJob>();
+    public DbSet<TraceNode> TraceNodes => Set<TraceNode>();
+    public DbSet<TraceEdge> TraceEdges => Set<TraceEdge>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

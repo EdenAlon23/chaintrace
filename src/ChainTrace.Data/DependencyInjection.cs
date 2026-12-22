@@ -21,6 +21,8 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IChainDataStore, ChainDataStore>();
+        services.AddScoped<ITraceRepository, TraceRepository>();
         return services;
     }
 

@@ -100,6 +100,17 @@ CHAINTRACE_TEST_POSTGRES="Host=localhost;Username=postgres;Password=..." dotnet 
 - Every endpoint requires authentication unless marked `[AllowAnonymous]`; a test pins that list. Creating users is Admin-only.
 - The first admin comes from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` and is created only when no users exist.
 
+## Traces
+
+`POST /api/v1/traces` (Investigator or Admin) takes a seed address or transaction hash, a depth of 1–2 hops, a fan-out cap of 1–25 and an optional block range. It answers `202 Accepted` at once; a background worker does the work.
+
+- **Queue.** Jobs live in `trace_jobs`. A worker claims one with `FOR UPDATE SKIP LOCKED`, so several API instances never run the same job, and holds a 15-minute lease. A crashed worker's job is claimed again when the lease runs out. A job is tried 3 times, then marked failed with a message that never contains upstream detail beyond the analytics service's own error.
+- **Expansion.** Breadth-first from the seed. Each address's counterparties are ranked by number of transfers, then most recent transfer, then address, and only the top 25 are expanded. When anything is cut (fan-out cap, a truncated Etherscan window), the trace is marked `isPartial`, which the report must show.
+- **Idempotent ingestion.** Every collected record is upserted in one database transaction: re-running a trace reuses the same transfer rows and adds the new snapshot as extra evidence. A transfer that comes back with different data is refused as a conflict instead of being overwritten.
+- **Evidence.** Each graph edge is one transfer and lists the snapshots (raw response + SHA-256) it was read from.
+- **Privacy.** `GET /api/v1/traces/{id}` and `/graph` answer 404, not 403, for someone else's trace, so ids cannot be probed. Admins see all traces. Creating traces is rate-limited per user (`RateLimiting__TracesPerHour`, default 30).
+- Set `Tracing__WorkerEnabled=false` to run an API instance that only serves requests.
+
 ## Security in CI
 
 Every pull request runs build and tests for all three services, CodeQL (C#, Python, TypeScript), a Trivy scan of each container image, dependency vulnerability audits (NuGet, pip-audit, npm audit), and a gitleaks secret scan. Dependabot proposes weekly updates. Third-party actions with a history of tag compromise are pinned to a full commit SHA.
