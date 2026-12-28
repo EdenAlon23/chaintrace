@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
-FROM python:3.14-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /src
 COPY pyproject.toml ./
 COPY app ./app
 RUN pip install --no-cache-dir --prefix=/install .
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY --from=build /install /usr/local
 WORKDIR /app
